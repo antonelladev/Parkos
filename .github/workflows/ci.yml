@@ -61,3 +61,5 @@ jobs:
       - run: pnpm db:reset
       - name: Integración de DB y API con Auth local
         run: pnpm test:integration
+      - run: pnpm --filter @parkos/web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

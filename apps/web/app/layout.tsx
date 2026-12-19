@@ -1,4 +1,7 @@
 import './globals.css';
+export const metadata = {
+  title: { default: 'Parkos', template: '%s · Parkos' },
+};
 export default function RootLayout({
   children,
 }: {

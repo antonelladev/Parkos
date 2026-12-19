@@ -1,40 +1,40 @@
-# HANDOFF — P1-04
+# HANDOFF — P1-10
 
-Rama `codex/P1-04-auth` hacia main. El API verifica JWT, resuelve membresía y permisos con RLS y expone cuatro rutas con contratos Zod. [Rutas y ejemplos curl](API.md). La migración nueva crea parkos_api sin contraseña. El script de desarrollo la asigna solo en PostgreSQL local. Kong y Auth quedan incluidos en db:start.
+Rama `codex/P1-10-shell` hacia main. Portada, registro, acceso, cierre de sesión, selección y alta de organizaciones, listado y alta de instalaciones. [Arranque y recorrido local](WEB.md). La navegación pendiente lleva «Próximamente». Sin datos ni proveedores simulados.
 
-Fastify 5.12.10, jose 6.2.2, Zod 4.3.6, postgres 3.4.7, Vitest 5.1.2 y Supabase CLI 3.7.0. Solo ES256 y RS256 por JWKS. HTTPS obligatorio en producción. Las salidas conservan las cadenas almacenadas y los 5xx registran nombre y código seguros cuando están disponibles. db:start ejecuta migration up antes de setup:local. La CLI apunta a local por defecto.
+Next 16.5.3, @supabase/ssr 0.10.3, @supabase/supabase-js 2.105.3 y Zod 4.3.6. El proxy refresca cookies sin caché. El servidor verifica claims antes de leer la sesión y envía el token al API con límite de ocho segundos. Los contratos y componentes existentes se reutilizan sin cambios. La configuración pública se lee en ejecución.
 
 ## Verificación local
 
-Node 24.18.0 y pnpm 12.30.1. Advertencia de engines por Node 26.x. Los seis comandos terminaron con código 0.
+Node 24.18.0 y pnpm 12.30.1. El proyecto pide Node 26.x. Los siete comandos terminaron con código 0.
 
-| Comando              | Resultado                                                              |
-| -------------------- | ---------------------------------------------------------------------- |
-| pnpm format:check    | All matched files use Prettier code style!                             |
-| pnpm lint            | 7 successful, 7 total                                                  |
-| pnpm typecheck       | 8 successful, 8 total, incluida la compilación de tipos de integración |
-| pnpm test            | 4 successful, 4 total. Diez pruebas del API y una de domain            |
-| pnpm build           | 6 successful, 6 total                                                  |
-| pnpm test:boundaries | ESLint rechazó la importación prohibida como se esperaba               |
-
-Las unitarias usan JWKS en memoria y no requieren Supabase.
+| Comando              | Resultado                                                          |
+| -------------------- | ------------------------------------------------------------------ |
+| pnpm format:check    | All matched files use Prettier code style!                         |
+| pnpm lint            | 7 successful, 7 total                                              |
+| pnpm typecheck       | 9 successful, 9 total, incluidos los tipos de E2E                  |
+| pnpm test            | 7 successful, 7 total. Vitest 5.1.2, 32 pruebas, 12 de redirección |
+| pnpm build           | 6 successful, 6 total sin configurar variables de la web           |
+| pnpm test:boundaries | ESLint rechazó la importación prohibida como se esperaba           |
+| pnpm check:contrast  | 45 pares por tema, oscuro y claro                                  |
 
 ## Verificación con base real
 
-Ejecutada por el operador tras las correcciones, en Docker Desktop 29.9.3 con Node 24.18.0.
+Ejecutada por el operador con PostgreSQL, Auth, API y Google Chrome reales, en Node 24.18.0.
 
-| Comprobación                       | Resultado                                                                  |
-| ---------------------------------- | -------------------------------------------------------------------------- |
-| pnpm db:start con volumen de P1-03 | Código 0. Aplica la migración nueva y conserva los datos                   |
-| pnpm db:start con volumen nuevo    | Código 0                                                                   |
-| pnpm db:reset                      | Código 0, dos veces                                                        |
-| pnpm test:integration              | 5 de 5 pruebas, en ejecuciones consecutivas                                |
-| curl contra node dist/server.js    | 401, 404, 403, 201, 409 y 400 esperados. 60 peticiones mezcladas sin fugas |
-| Firma del Auth local               | ES256. JWKS con una clave EC P-256 y kid                                   |
-| Rol parkos_api                     | Sin superusuario, BYPASSRLS, CREATEDB, CREATEROLE ni INHERIT               |
+| Comprobación                             | Resultado                                                                |
+| ---------------------------------------- | ------------------------------------------------------------------------ |
+| PARKOS_E2E_CHANNEL=chrome pnpm test:e2e  | Tres ejecuciones seguidas correctas, sin restos en la base               |
+| axe a 390 y 1440 px                      | Sin violaciones en /login, /app y /app/[orgId]/instalaciones             |
+| Acceso a la organización de otro usuario | No encontrado, sin mostrar su nombre                                     |
+| Operador                                 | Ve la lista, no ve el formulario y el API responde 403 si fuerza el alta |
+| /login?next=//evil.example               | Permanece en el sitio                                                    |
+| pnpm dev y SIGTERM                       | Arranca API y web en 127.0.0.1. Cierra con código 0 y libera los puertos |
+
+La primera ejecución detectó la falta de títulos de página, ya corregida. El operador ajustó después el E2E (lectura del token antes de la navegación y búsqueda de la zona horaria) y el tamaño del logo de la portada.
 
 ## Pendientes
 
-Falta la ejecución de Actions, que valida Node 26.15.1. La contraseña de desarrollo es pública y la base local publica su puerto en todas las interfaces. Usar solo datos de prueba.
+Verificar Actions con Node 26 y Chromium de Playwright. Auth local limita registros por minuto. Las cookies de sesión son legibles por JavaScript, como define @supabase/ssr. Una página inexistente muestra «No encontrado» con estado HTTP 200 cuando la carga ya empezó a enviarse, y conserva el título de la sección. El servidor de desarrollo no sirve para producción.
 
-Anterior: P1-09 (tokens y componentes) fusionada en el PR #5; su traspaso está en el historial de git.
+Anterior: P1-04 (API y autenticación). Su traspaso está en el historial de git.

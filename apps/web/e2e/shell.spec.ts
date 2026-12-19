@@ -203,6 +203,7 @@ test('Registro, instalaciones, aislamiento, operador y salida', async ({
         for (const {
           id,
         } of await tx`select id from organizations where slug in ${tx(slugs)} and id in (select organization_id from audit_log where action='organization.created' and actor_user_id in (select id from auth.users where email in (${a},${b})))`) {
+          await tx`delete from outbox_events where organization_id=${id}`;
           await tx`delete from audit_log where organization_id=${id}`;
           await tx`delete from facilities where organization_id=${id}`;
           await tx`delete from memberships where organization_id=${id}`;

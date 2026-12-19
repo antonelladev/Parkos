@@ -18,5 +18,17 @@ export function localUrls() {
     process.env.PARKOS_API_DB_PASSWORD ?? 'development-only-parkos';
   if (!password) throw Error('Contraseña local vacía');
   api.password = encodeURIComponent(password);
-  return { admin: admin.href, api: api.href, password };
+  const worker = new URL(admin);
+  worker.username = 'parkos_worker';
+  const workerPassword =
+    process.env.PARKOS_WORKER_DB_PASSWORD ?? 'development-only-worker';
+  if (!workerPassword) throw Error('Contraseña local vacía');
+  worker.password = encodeURIComponent(workerPassword);
+  return {
+    worker: worker.href,
+    workerPassword,
+    admin: admin.href,
+    api: api.href,
+    password,
+  };
 }

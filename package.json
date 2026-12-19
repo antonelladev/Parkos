@@ -19,7 +19,8 @@
     "db:reset": "supabase db reset && pnpm --filter @parkos/db setup:local",
     "test:integration": "turbo run test:integration",
     "dev": "node apps/web/local.mjs",
-    "test:e2e": "turbo run test:e2e"
+    "test:e2e": "turbo run test:e2e",
+    "worker": "pnpm --filter @parkos/worker build && pnpm --filter @parkos/worker start"
   },
   "devDependencies": {
     "turbo": "2.11.17",

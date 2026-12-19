@@ -171,6 +171,14 @@ it('distingue operator y admin y protege al owner', () =>
     const { actor, org, role } = await tenant(tx);
     await tx`insert into public.memberships values(${org},${member},${role('operator')})`;
     await identity(tx, member);
+    const [existing] =
+      await tx`select id from facilities where organization_id=${org}`;
+    await rejected(
+      tx,
+      (s) =>
+        s`select app.emit(${org},'facility.created',jsonb_build_object('facilityId',${existing!.id}::uuid))`,
+      '23514',
+    );
     await rejected(tx, (s) => facility(s, org));
     await identity(tx, actor);
     expect(
@@ -246,4 +254,59 @@ it('auditoría protegida también ante postgres', () =>
       'P0001',
     );
     await rejected(tx, (s) => s`truncate audit_log`, 'P0001');
+  }));
+
+it('protege las dos tablas y revierte instalación y emisión juntas', () =>
+  isolated(async (tx) => {
+    const a = await tenant(tx),
+      b = await tenant(tx);
+    await identity(tx, a.actor);
+    for (const table of ['outbox_events', 'processed_events']) {
+      await rejected(tx, (s) => s`select * from public.${s(table)} limit 0`);
+      await rejected(
+        tx,
+        (s) => s`insert into public.${s(table)} default values`,
+      );
+      await rejected(
+        tx,
+        (s) => s`update public.${s(table)} set processed_at=null where false`,
+      );
+      await rejected(tx, (s) => s`delete from public.${s(table)} where false`);
+    }
+    await rejected(
+      tx,
+      (s) =>
+        s`select app.emit(${b.org},'organization.created',jsonb_build_object('organizationId',${b.org}::uuid))`,
+    );
+    await rejected(
+      tx,
+      (s) =>
+        s`select app.emit(${a.org},'organization.created',jsonb_build_object('organizationId',${a.org}::uuid,'extra',1))`,
+      '23514',
+    );
+    await rejected(
+      tx,
+      (s) =>
+        s`select app.emit(${a.org},'facility.created',jsonb_build_object('facilityId',gen_random_uuid()))`,
+      '23514',
+    );
+    await expect(
+      tx.savepoint(async (s) => {
+        const [row] =
+          await s`insert into facilities(organization_id,name,timezone,currency) values(${a.org},'Rollback','America/La_Paz','BOB') returning id`;
+        await s`select app.emit(${a.org},'facility.created',jsonb_build_object('facilityId',${row!.id}::uuid))`;
+        await s`reset role`;
+        expect(
+          await s`select id from outbox_events where organization_id=${a.org} and type='facility.created'`,
+        ).toHaveLength(1);
+        throw Error('rollback');
+      }),
+    ).rejects.toThrow('rollback');
+    await tx`reset role`;
+    expect(
+      await tx`select id from outbox_events where organization_id=${a.org} and type='facility.created'`,
+    ).toHaveLength(0);
+    expect(
+      await tx`select id from facilities where organization_id=${a.org} and name='Rollback'`,
+    ).toHaveLength(0);
   }));

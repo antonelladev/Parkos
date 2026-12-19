@@ -1,10 +1,10 @@
 # STATUS — Parkos
 
-_Última actualización: 2026-12-19 16:20 UTC (12:20 La Paz) · por Claude_
+_Última actualización: 2026-12-19 16:35 UTC (12:35 La Paz) · por Claude_
 
 ## Fase actual
 
-**Fase 1 — Fundamentos (en curso).** P1-01 terminada y fusionada en `main` (PR #2). Siguiente: P1-02 (CI). P1-09/P1-10 esperan la aprobación de la dirección visual (D7). Sin despliegues ni gastos.
+**Fase 1 — Fundamentos (en curso).** P1-01 (PR #2) y P1-02 (PR #3, CI verde con Node 26 en 31 s) fusionadas. Siguiente: P1-03 (base de datos y RLS). P1-09/P1-10 esperan la aprobación de la dirección visual (D7). Sin despliegues ni gastos.
 
 ## Dónde vive el trabajo
 
@@ -25,13 +25,14 @@ _Última actualización: 2026-12-19 16:20 UTC (12:20 La Paz) · por Claude_
 
 ## Decisiones pendientes (propietaria)
 
-- D4 Hosting de la demo · D7 Dirección visual (prototipo enviado) · D8 Entrevistas con operadores.
+- D4 Hosting de la demo · D7 Dirección visual (v2 azul con portada animada enviada; video de fondo lo produce la propietaria) · D8 Entrevistas con operadores.
 
 ## Completado
 
 | Tarea                                                                           | PR  | Verificación                                                                                                  |
 | ------------------------------------------------------------------------------- | --- | ------------------------------------------------------------------------------------------------------------- |
 | Fase 0: contexto, CLAUDE/AGENTS, DISCOVERY, ADR 0001–0004, plan de Codex        | #1  | Revisión documental                                                                                           |
+| P1-02 CI GitHub Actions + deuda de P1-01                                        | #3  | CI verde (Node 26.15.1) y local (Node 24.18)                                                                  |
 | P1-01 Monorepo base (Next.js 16.5, Fastify 5.12, Turborepo, pnpm 12.30, TS 7.1) | #2  | Local, Node 24.18: install, lint 7/7, typecheck 6/6, test 2/2, build 6/6, `test:boundaries` OK, `/health` 200 |
 
 ## Codex
@@ -54,4 +55,4 @@ Ver tabla "Completado". No hay CI todavía.
 
 ## Siguiente tarea concreta
 
-P1-02 — CI en GitHub Actions + resolver la deuda 1–5 (`docs/codex/tasks/P1-02.md`).
+P1-03 — base de datos local, organizaciones y RLS (`docs/codex/tasks/P1-03.md`). Requiere que la propietaria abra Docker y apruebe descargar las imágenes de Supabase.

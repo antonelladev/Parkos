@@ -1,0 +1,13 @@
+{
+  "name": "@parkos/config",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "typescript-eslint": "8.76.0",
+    "typescript": "6.0.3",
+    "eslint": "10.17.0"
+  }
+}

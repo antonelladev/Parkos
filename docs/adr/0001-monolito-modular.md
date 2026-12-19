@@ -13,9 +13,14 @@ Un único servicio de API desplegable, organizado en módulos (`identity`, `faci
 
 ## Consecuencias
 
+### Ventajas
+
 - Transacciones ACID entre módulos, despliegue simple, bajo costo.
 - Extraíble a servicios si una carga lo justifica (p. ej. ingesta IoT).
-  − Requiere disciplina de límites; se verifica con dependency-cruiser/eslint-boundaries en CI.
+
+### Desventajas
+
+- Requiere disciplina de límites; se verifica con reglas de lint de límites en CI.
 
 ## Alternativas descartadas
 

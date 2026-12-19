@@ -2,7 +2,7 @@
 
 Plataforma SaaS multiempresa de gestión inteligente de estacionamientos: funciona sin hardware (modalidad Essential) y crece hacia sensores, cámaras y barreras.
 
-> **Estado: Fase 0 — descubrimiento.** No hay aplicación implementada todavía. Nada en este repositorio debe interpretarse como funcionalidad existente hasta que `docs/STATUS.md` lo indique.
+> **Estado: Fase 1 — fundamentos.** Existe el esqueleto técnico (web, API y paquetes compartidos) con pruebas y CI; todavía no hay funcionalidades de producto. El estado real de cada parte está en `docs/STATUS.md`.
 
 ## Documentos
 

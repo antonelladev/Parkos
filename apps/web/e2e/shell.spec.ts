@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import postgres from 'postgres';
 import { randomUUID } from 'node:crypto';
@@ -148,7 +148,20 @@ test('Registro, instalaciones, aislamiento, operador y salida', async ({
     await safe();
     await logout();
     await enter(b);
+    // Las altas no dependen de que cargue el JavaScript de la página.
+    const scripts = (route: Route) =>
+      route.request().resourceType() === 'script'
+        ? route.abort()
+        : route.fallback();
+    await page.route('**/*', scripts);
+    await page.reload();
     const other = await create(slugs[1]!);
+    await page.getByLabel('Nombre').fill('Norte');
+    await page.getByRole('button', { name: 'Crear instalación' }).click();
+    await expect(page.getByText('Norte', { exact: true })).toBeVisible();
+    await expect(page.getByText('Instalación creada.')).toBeVisible();
+    await page.unroute('**/*', scripts);
+    await page.reload();
     await logout();
     await enter(a, false);
     await expect(page).toHaveURL('http://localhost:3000' + own);

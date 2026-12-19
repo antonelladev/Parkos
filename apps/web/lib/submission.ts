@@ -1,3 +1,9 @@
+export type EditorState = {
+  key: string;
+  error?: string;
+  done?: boolean;
+  values?: Record<string, string>;
+};
 export function submission(
   previous: { value: string; key: string } | null,
   orgId: string | undefined,

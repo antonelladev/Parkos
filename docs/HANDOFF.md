@@ -1,40 +1,47 @@
-# HANDOFF — P1-10
+# HANDOFF — P1-05 + P1-06
 
-Rama `codex/P1-10-shell` hacia main. Portada, registro, acceso, cierre de sesión, selección y alta de organizaciones, listado y alta de instalaciones. [Arranque y recorrido local](WEB.md). La navegación pendiente lleva «Próximamente». Sin datos ni proveedores simulados.
+Rama `codex/P1-05-06-hardening` hacia main. Registro onRoute con HEAD derivadas de GET, matriz de aislamiento, idempotencia por usuario durante 24 horas, auditoría y lectura paginada. [Contrato HTTP](API.md) y [permisos, límites y limpieza](DATA_MODEL.md). El escenario de Auth existente se trasladó a tenant-isolation.test.ts para reutilizar las mismas tres cuentas.
 
-Next 16.5.3, @supabase/ssr 0.10.3, @supabase/supabase-js 2.105.3 y Zod 4.3.6. El proxy refresca cookies sin caché. El servidor verifica claims antes de leer la sesión y envía el token al API con límite de ocho segundos. Los contratos y componentes existentes se reutilizan sin cambios. La configuración pública se lee en ejecución.
+Fastify 5.12.10 genera el request_id. Se comprueban permisos antes de repetir altas de instalación. La clave, el alta, la auditoría y la respuesta comparten transacción. En Next 16.5.3 los formularios usan POST y fieldset deshabilitado hasta la hidratación. El editor mantiene el UUID v4 en memoria hasta cambiar el envío, completar el alta o desmontarse. La Server Action valida la clave. El proxy verifica claims y sesión con @supabase/ssr 0.10.3 y @supabase/supabase-js 2.105.3. Sobrescribe x-parkos-access en la petición interna de /app para evitar una segunda consulta de Auth durante el renderizado. El API vuelve a verificar el JWT. No registrar esa cabecera.
 
 ## Verificación local
 
-Node 24.18.0 y pnpm 12.30.1. El proyecto pide Node 26.x. Los siete comandos terminaron con código 0.
+Node 24.18.0 y pnpm 12.30.1. El proyecto pide Node 26.x.
 
-| Comando              | Resultado                                                          |
-| -------------------- | ------------------------------------------------------------------ |
-| pnpm format:check    | All matched files use Prettier code style!                         |
-| pnpm lint            | 7 successful, 7 total                                              |
-| pnpm typecheck       | 9 successful, 9 total, incluidos los tipos de E2E                  |
-| pnpm test            | 7 successful, 7 total. Vitest 5.1.2, 32 pruebas, 12 de redirección |
-| pnpm build           | 6 successful, 6 total sin configurar variables de la web           |
-| pnpm test:boundaries | ESLint rechazó la importación prohibida como se esperaba           |
-| pnpm check:contrast  | 45 pares por tema, oscuro y claro                                  |
+| Comando              | Resultado                                       |
+| -------------------- | ----------------------------------------------- |
+| pnpm format:check    | All matched files use Prettier code style!      |
+| pnpm lint            | 7 successful, 7 total                           |
+| pnpm typecheck       | 9 successful, 9 total                           |
+| pnpm test            | 7 successful, 7 total. Vitest 5.1.2, 39 pruebas |
+| pnpm build           | 6 successful, 6 total                           |
+| pnpm test:boundaries | ESLint rechazó la importación prohibida         |
+| pnpm check:contrast  | 45 pares por tema, oscuro y claro               |
+
+Demostración sin base con Fastify, GET /v1/nueva y matriz vacía. El comparador compilado produjo literalmente `Ruta sin prueba de aislamiento: GET /v1/nueva`. Servidores falsos en puertos efímeros ejercitan Auth sin respuesta y HTTP 500. Ambos escenarios devuelven 503 con reintento sin Set-Cookie. El SDK imprime errores simulados durante esas pruebas.
 
 ## Verificación con base real
 
-Ejecutada por el operador con PostgreSQL, Auth, API y Google Chrome reales, en Node 24.18.0.
+Ejecutada por el operador en Node 24.18.0 con PostgreSQL, Auth, API y Google Chrome reales.
 
-| Comprobación                             | Resultado                                                                |
-| ---------------------------------------- | ------------------------------------------------------------------------ |
-| PARKOS_E2E_CHANNEL=chrome pnpm test:e2e  | Tres ejecuciones seguidas correctas, sin restos en la base               |
-| axe a 390 y 1440 px                      | Sin violaciones en /login, /app y /app/[orgId]/instalaciones             |
-| Acceso a la organización de otro usuario | No encontrado, sin mostrar su nombre                                     |
-| Operador                                 | Ve la lista, no ve el formulario y el API responde 403 si fuerza el alta |
-| /login?next=//evil.example               | Permanece en el sitio                                                    |
-| pnpm dev y SIGTERM                       | Arranca API y web en 127.0.0.1. Cierra con código 0 y libera los puertos |
+| Comprobación                            | Resultado                                                                                |
+| --------------------------------------- | ---------------------------------------------------------------------------------------- |
+| pnpm db:start sobre una base con datos  | Migración 20261219020000 aplicada sin reset. Usuarios, organizaciones y membresías igual |
+| Migraciones desde cero                  | Las tres se aplican en un proyecto local aislado, retirado después                       |
+| pnpm test:integration                   | Correcta en dos ejecuciones seguidas, 5 pruebas de DB y 1 de API                         |
+| Ruta temporal sin caso                  | Falla con `Ruta sin prueba de aislamiento: GET /v1/organizations/:orgId/demo`            |
+| PARKOS_E2E_CHANNEL=chrome pnpm test:e2e | Tres ejecuciones seguidas correctas, 3 pruebas cada una                                  |
+| Auth local en pausa                     | 503 en 5,1 s con la sesión conservada. Reintentar recupera la página al volver Auth      |
+| Cabecera x-parkos-access del cliente    | Sin cookies redirige a /login. Con sesión se ignora. El token no apareció en respuestas  |
 
-La primera ejecución detectó la falta de títulos de página, ya corregida. El operador ajustó después el E2E (lectura del token antes de la navegación y búsqueda de la zona horaria) y el tamaño del logo de la portada.
+La suite DB usa rollback incondicional, también para TRUNCATE. API y E2E restauran y verifican el trigger en la misma transacción de limpieza. Reservar db:reset para una base desechable.
+
+Evidencia previa del operador en Chrome de producción. El token ya se había obtenido. Retrasar 300 ms la entrega con unroute previo no reprodujo el fallo. Pasaron 12 accesos y 320 navegaciones, la mitad con CPU seis veces más lenta, máximo 378 ms. La causa sigue sin demostrarse. Es probable que la verificación posterior quedara esperando a Auth o JWKS, o que un fallo transitorio provocara una redirección a /login. Tampoco se confirmó una carrera de hidratación.
+
+El proxy limita a cinco segundos la verificación completa y sus fetch. Una sesión ausente o inválida lleva a /login. Una indisponibilidad devuelve 503 sin borrar cookies. Playwright espera el inicio de la navegación a /app hasta 15 segundos y comunica la ruta final sin parámetros. No hay reintentos automáticos añadidos. En CI la traza mostrará la cronología de acciones, respuestas y redirecciones del navegador y la captura mostrará la pantalla final. Las llamadas internas de Auth requieren diagnóstico del servidor.
 
 ## Pendientes
 
-Verificar Actions con Node 26 y Chromium de Playwright. Auth local limita registros por minuto. Las cookies de sesión son legibles por JavaScript, como define @supabase/ssr. Una página inexistente muestra «No encontrado» con estado HTTP 200 cuando la carga ya empezó a enviarse, y conserva el título de la sección. El servidor de desarrollo no sirve para producción.
+Verificar Actions con Node 26 y Chromium de Playwright. Confirmar la causa del fallo intermitente si CI vuelve a registrarlo.
 
-Anterior: P1-04 (API y autenticación). Su traspaso está en el historial de git.
+Solo CI conserva trazas y capturas ante fallos. Pueden contener tokens y contraseñas temporales. Restringir acceso y evitar redistribuirlas. Retención de siete días con actions/upload-artifact v4, SHA ea165f8d65b6e75b540449e92b4886f43607fa02 verificado mediante [API pública de GitHub](https://api.github.com/repos/actions/upload-artifact/commits/v4). Quedan fuera la purga programada, outbox, límites de frecuencia y UI de auditoría.

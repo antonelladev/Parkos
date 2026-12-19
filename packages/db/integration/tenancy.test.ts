@@ -206,3 +206,44 @@ it('distingue operator y admin y protege al owner', () =>
         .count,
     ).toBe(0);
   }));
+
+it('auditoría protegida también ante postgres', () =>
+  isolated(async (tx) => {
+    const a = await tenant(tx);
+    const b = await tenant(tx);
+    expect(
+      await tx`select id from audit_log where organization_id=${a.org}`,
+    ).toHaveLength(0);
+    await tx`reset role`;
+    await tx`insert into memberships values(${a.org},${b.actor},${a.role('operator')})`;
+    await identity(tx, b.actor);
+    expect(
+      await tx`select id from audit_log where organization_id=${a.org}`,
+    ).toHaveLength(0);
+    await rejected(
+      tx,
+      (s) =>
+        s`insert into audit_log(organization_id,actor_user_id,action,entity_type) values(${a.org},${b.actor},'x','x')`,
+    );
+    await rejected(
+      tx,
+      (s) =>
+        s`select app.audit(${a.org},'unknown','organization',${a.org},'{}',null)`,
+      '23514',
+    );
+    await tx`reset role`;
+    expect(
+      await tx`select id from audit_log where organization_id=${a.org}`,
+    ).toHaveLength(1);
+    await rejected(
+      tx,
+      (s) => s`update audit_log set data='{}' where organization_id=${a.org}`,
+      'P0001',
+    );
+    await rejected(
+      tx,
+      (s) => s`delete from audit_log where organization_id=${a.org}`,
+      'P0001',
+    );
+    await rejected(tx, (s) => s`truncate audit_log`, 'P0001');
+  }));

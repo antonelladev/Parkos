@@ -81,7 +81,16 @@ test('Registro, instalaciones, aislamiento, operador y salida', async ({
       .toBe('string');
     await page.unroute(path);
     tokens.push(String(token));
-    await page.waitForURL('http://localhost:3000/app**');
+    await page
+      .waitForURL('http://localhost:3000/app**', {
+        waitUntil: 'commit',
+        timeout: 15000,
+      })
+      .catch(() => {
+        throw Error(
+          'No llegó a /app. URL final: ' + new URL(page.url()).pathname,
+        );
+      });
   }
   async function create(name: string) {
     await page.getByLabel('Nombre').fill(name);
@@ -160,7 +169,10 @@ test('Registro, instalaciones, aislamiento, operador y salida', async ({
         own.split('/')[2] +
         '/facilities',
       {
-        headers: { Authorization: 'Bearer ' + tokens.at(-1) },
+        headers: {
+          'Idempotency-Key': randomUUID(),
+          Authorization: 'Bearer ' + tokens.at(-1),
+        },
         data: {
           name: 'Alta sin permiso',
           timezone: 'America/La_Paz',
@@ -174,19 +186,37 @@ test('Registro, instalaciones, aislamiento, operador y salida', async ({
   } finally {
     try {
       await sql.begin(async (tx) => {
+        await tx`alter table public.audit_log disable trigger audit_change`;
         for (const {
           id,
-        } of await tx`select id from organizations where slug in ${tx(slugs)}`) {
+        } of await tx`select id from organizations where slug in ${tx(slugs)} and id in (select organization_id from audit_log where action='organization.created' and actor_user_id in (select id from auth.users where email in (${a},${b})))`) {
+          await tx`delete from audit_log where organization_id=${id}`;
           await tx`delete from facilities where organization_id=${id}`;
           await tx`delete from memberships where organization_id=${id}`;
           await tx`delete from role_permissions where role_id in (select id from roles where organization_id=${id})`;
           await tx`delete from roles where organization_id=${id}`;
           await tx`delete from organizations where id=${id}`;
         }
+        await tx`alter table public.audit_log enable trigger audit_change`;
+        const active =
+          await tx`select 1 from pg_trigger where tgrelid='public.audit_log'::regclass and tgname='audit_change' and tgenabled='O'`;
+        if (!active.length) throw Error('Trigger de auditoría inactivo');
         await tx`delete from auth.users where email in (${a},${b})`;
       });
     } finally {
       await sql.end({ timeout: 1 });
     }
   }
+});
+test.describe('sin JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  for (const path of ['/login', '/registro'])
+    test(path, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator('form')).toHaveAttribute('method', 'post');
+      await expect(page.getByLabel('Correo')).toBeDisabled();
+      await expect(page.locator('input[type=password]')).toBeDisabled();
+      await expect(page.locator('button[type=submit]')).toBeDisabled();
+      await expect(page).toHaveURL(path);
+    });
 });

@@ -109,7 +109,11 @@ test('errors and validation before SQL', async () => {
     const res = await app.inject({
       url,
       method: 'POST',
-      headers: { ...headers, 'content-type': 'application/json' },
+      headers: {
+        ...headers,
+        'idempotency-key': crypto.randomUUID(),
+        'content-type': 'application/json',
+      },
       payload: body,
     });
     expect(res.statusCode).toBe(status);
@@ -146,6 +150,7 @@ test('SQLSTATE se traduce sin exponer detalles', async () => {
   try {
     const cases = [
       ['23505', 409],
+      ['55P03', 503],
       ['23514', 400],
       ['42501', 403],
       ['XX000', 500],
@@ -222,4 +227,36 @@ test('las respuestas preservan las cadenas almacenadas', () => {
   const row = { ...site, id, organizationId: id };
   expect(me.parse(profile)).toEqual(profile);
   expect(facility.parse(row)).toEqual(row);
+});
+
+test('cabeceras inválidas antes de SQL', async () => {
+  for (const key of [
+    '',
+    'short',
+    'x'.repeat(129),
+    'abcdefgh\tij',
+    ['abcdefgh', 'ijklmnop'],
+  ]) {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/v1/organizations',
+      headers: { ...headers, 'idempotency-key': key },
+      payload: { name: 'A', slug: 'valid' },
+    });
+    expect(res.statusCode).toBe(400);
+  }
+});
+test('paginación inválida antes de SQL', async () => {
+  for (const query of [
+    'before=abc',
+    'before=9223372036854775808',
+    'limit=0',
+    'limit=101',
+  ]) {
+    const res = await app.inject({
+      url: '/v1/organizations/' + crypto.randomUUID() + '/audit?' + query,
+      headers,
+    });
+    expect(res.statusCode).toBe(400);
+  }
 });

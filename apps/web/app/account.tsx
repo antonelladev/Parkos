@@ -1,7 +1,7 @@
 'use client';
 import { createBrowserClient } from '@supabase/ssr';
 import { Alert, Button, Field } from '@parkos/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { destination } from '../lib/destination';
 export function Account({
   config,
@@ -13,15 +13,18 @@ export function Account({
   next?: string;
 }) {
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [error, setError] = useState('');
   const login = mode === 'login',
     exit = mode === 'salir';
   return (
     <form
+      method="post"
       className="grid gap-4"
       onSubmit={async (event) => {
         event.preventDefault();
-        if (busy) return;
+        if (!ready || busy) return;
         setBusy(true);
         setError('');
         const form = event.currentTarget;
@@ -65,36 +68,39 @@ export function Account({
         setBusy(false);
       }}
     >
-      {!exit && (
-        <>
-          <Field
-            label="Correo"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-          />
-          <Field
-            label="Contraseña"
-            name="password"
-            type="password"
-            autoComplete={login ? 'current-password' : 'new-password'}
-            required
-            help={login ? undefined : 'Mínimo 6 caracteres.'}
-            minLength={login ? 1 : 6}
-          />
-        </>
-      )}
-      <div aria-live="polite">
-        {error && <Alert variant="danger">{error}</Alert>}
-      </div>
-      <Button
-        loading={busy}
-        type="submit"
-        variant={exit ? 'secondary' : 'primary'}
-      >
-        {exit ? 'Cerrar sesión' : login ? 'Iniciar sesión' : 'Crear cuenta'}
-      </Button>
+      <noscript>Activa JavaScript para usar este formulario.</noscript>
+      <fieldset disabled={!ready} className="contents">
+        {!exit && (
+          <>
+            <Field
+              label="Correo"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+            />
+            <Field
+              label="Contraseña"
+              name="password"
+              type="password"
+              autoComplete={login ? 'current-password' : 'new-password'}
+              required
+              help={login ? undefined : 'Mínimo 6 caracteres.'}
+              minLength={login ? 1 : 6}
+            />
+          </>
+        )}
+        <div aria-live="polite">
+          {error && <Alert variant="danger">{error}</Alert>}
+        </div>
+        <Button
+          loading={busy}
+          type="submit"
+          variant={exit ? 'secondary' : 'primary'}
+        >
+          {exit ? 'Cerrar sesión' : login ? 'Iniciar sesión' : 'Crear cuenta'}
+        </Button>
+      </fieldset>
     </form>
   );
 }

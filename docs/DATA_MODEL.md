@@ -29,3 +29,13 @@ Todas las tablas fuerzan RLS. Se retiran los privilegios predeterminados, inclui
 2. Activar ENABLE y FORCE ROW LEVEL SECURITY, revocar privilegios por defecto y conceder solo operaciones y columnas necesarias. Mantener inmutable organization_id.
 3. Definir políticas para authenticated con USING y WITH CHECK según membresía y permisos. Si hay permisos nuevos, agregarlos en una migración nueva (no en el seed); actualizar asignaciones y esquema Drizzle.
 4. Probar acceso permitido, aislamiento entre organizaciones, denegación a anon y FK cruzadas. Verificar SQLSTATE o cantidad de filas y repetir tras el reset local.
+
+## Idempotencia y auditoría
+
+La migración 20261219020000 se aplica con migration up en una transacción y conserva las filas existentes. No reconstruye eventos históricos. Ambas tablas fuerzan RLS. idempotency_keys pertenece al usuario, incluso antes de que exista una organización. La PK combina usuario y clave. El hash SHA-256 incluye la URL concreta. Tras un conflicto, una nueva lectura FOR UPDATE serializa la renovación a las 24 horas. La limpieza física queda pendiente. Las respuestas guardadas contienen datos de negocio y deben protegerse como tales.
+
+audit_log referencia la organización sin cascada. Solo audit.read permite leer. La función SECURITY DEFINER app.audit toma el actor de auth.uid(), exige membresía y valida las parejas organization.created y facility.created con sus entidades. Para instalaciones exige además facilities.manage. Los identificadores tienen columnas propias y data solo admite el objeto vacío. La creación de organización conserva firma y permisos. El API registra el alta de instalación en su misma transacción.
+
+Un miembro con acceso SQL directo podría repetir eventos válidos, inventar el request_id o alterar sus propias claves. El rol authenticated conserva permisos de escritura en instalaciones y una escritura SQL directa omitiría el registro del API. Restringir el acceso a SQL y RPC y mantener el API como punto de escritura. Los triggers bloquean UPDATE, DELETE y TRUNCATE incluso para postgres mientras están activos. El propietario siempre puede desactivarlos. Limitar y supervisar privilegios administrativos y cambios DDL.
+
+La suite DB revierte cada escenario. API y E2E solo usan postgres local para la limpieza, desactivan audit_change bajo bloqueo exclusivo, borran por organización de prueba y vuelven a activarlo y comprobarlo antes del commit. Un fallo revierte también el DDL. La web mantiene su propia limpieza por la frontera que impide importar el paquete DB.

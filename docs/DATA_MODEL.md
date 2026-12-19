@@ -1,6 +1,6 @@
 # Modelo de datos de Parkos
 
-Las migraciones SQL definen el esquema y sus privilegios. Drizzle refleja las tablas para consultas. El seed carga el catálogo global antes de crear organizaciones.
+Las migraciones SQL definen el esquema y sus privilegios. Drizzle refleja las tablas para consultas. El catálogo global de permisos se inserta en la migración inicial (es dato de referencia, necesario también fuera de desarrollo); el seed queda para datos de desarrollo.
 
 ## Relaciones y acceso
 
@@ -27,5 +27,5 @@ Todas las tablas fuerzan RLS. Se retiran los privilegios predeterminados, inclui
 
 1. Añadir migración con organization_id UUID NOT NULL e índice, FK a organizations y referencias compuestas para relaciones dentro del tenant.
 2. Activar ENABLE y FORCE ROW LEVEL SECURITY, revocar privilegios por defecto y conceder solo operaciones y columnas necesarias. Mantener inmutable organization_id.
-3. Definir políticas para authenticated con USING y WITH CHECK según membresía y permisos. Actualizar seed, asignaciones y esquema Drizzle.
+3. Definir políticas para authenticated con USING y WITH CHECK según membresía y permisos. Si hay permisos nuevos, agregarlos en una migración nueva (no en el seed); actualizar asignaciones y esquema Drizzle.
 4. Probar acceso permitido, aislamiento entre organizaciones, denegación a anon y FK cruzadas. Verificar SQLSTATE o cantidad de filas y repetir tras el reset local.

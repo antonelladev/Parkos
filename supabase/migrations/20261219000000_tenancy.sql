@@ -13,6 +13,14 @@ create table public.permissions (
   key text primary key,
   description text not null
 );
+-- Catálogo de referencia: forma parte del esquema, no de los datos de prueba.
+-- Sin él, app.create_organization crearía roles sin permisos en producción.
+insert into public.permissions(key, description) values
+  ('org.manage','Editar organización'),
+  ('members.manage','Gestionar membresías'),
+  ('facilities.read','Consultar instalaciones'),
+  ('facilities.manage','Gestionar instalaciones'),
+  ('audit.read','Consultar auditoría');
 create table public.roles (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations,

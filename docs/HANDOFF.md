@@ -28,34 +28,4 @@ CSS compilado verificado para bg-surface, text-muted, border-border-strong, raya
 
 Node local 24.18.0 con aviso de motor frente a 26.x declarado, pnpm 12.30.1. El operador repitió los siete comandos en una copia limpia y revisó capturas a 1440 y 390 px, sin desbordes, errores de consola ni recursos externos. El contraste se calcula sobre pares declarados a mano en contrast.mjs y hay que ampliarlos al añadir estilos. Los controles inactivos quedan fuera de ese cálculo, como permite WCAG. Pendientes verificación en Node 26 y Actions.
 
----
-
-# HANDOFF — P1-02
-
-_2026-12-19 · Codex para Claude · codex/P1-02-ci → main_
-
-## Cambios
-
-El [workflow](../.github/workflows/ci.yml) verifica PR y push a main con lectura, cancelación por PR y acciones fijadas por SHA. Usa Node 26.15.1, Corepack 0.37.0 y pnpm 12.30.1. Restaura el store tras habilitar Corepack. Ver [Desarrollo](../README.md#desarrollo).
-
-Turbo 2.11.17 compila dependencias antes de typecheck y test. La API limpia dist y excluye pruebas solo al emitir JS. Prettier 3.10.3 formateó los Markdown.
-
-## Evidencia local
-
-Copia limpia con Node 24.18.0 y cachés temporales. Todos salieron con código 0.
-
-| Comando                        | Salida                                                                                                 |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| pnpm install --frozen-lockfile | Lockfile is up to date, resolution step is skipped. Done in 40.8s using pnpm v12.30.1                  |
-| pnpm format:check              | All matched files use Prettier code style!                                                             |
-| pnpm lint                      | 7 successful, 7 total (3.676s)                                                                         |
-| pnpm typecheck                 | 6 successful, 6 total (1.375s)                                                                         |
-| pnpm test                      | 2 successful, 2 total (2.818s)                                                                         |
-| pnpm build                     | 6 successful, 6 total (2.057s)                                                                         |
-| pnpm test:boundaries           | ESLint interno salió con 1 y dos errores no-restricted-imports en boundary-probe.ts, como se esperaba. |
-
-apps/api/dist contiene solo index.js y server.js.
-
-## Pendientes para el PR
-
-La raíz usa TypeScript 7.1.2. Config conserva 6.0.3 porque typescript-eslint 8.76.0 declara el peer `>=4.8.4 <6.1.0`. Incluir este dato y la evidencia en el PR tras los commits y push del operador. Falta enlazar Actions, verificar Node 26.15.1 y comprobar la duración inferior a 10 minutos.
+Anterior: P1-03 (base de datos y RLS) fusionada en el PR #4; su traspaso está en el historial de git.

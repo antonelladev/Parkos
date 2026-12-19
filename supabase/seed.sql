@@ -1,0 +1,1 @@
+-- Datos de desarrollo. El catálogo de permisos vive en la migración inicial.

@@ -36,3 +36,5 @@ Ejecutada por el operador tras las correcciones, en Docker Desktop 29.9.3 con No
 ## Pendientes
 
 Falta la ejecución de Actions, que valida Node 26.15.1. La contraseña de desarrollo es pública y la base local publica su puerto en todas las interfaces. Usar solo datos de prueba.
+
+Anterior: P1-09 (tokens y componentes) fusionada en el PR #5; su traspaso está en el historial de git.

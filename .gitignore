@@ -7,3 +7,9 @@ dist/
 .next/
 .turbo/
 coverage/
+
+# Herramientas locales (Corepack, pnpm y cachés)
+.corepack/
+
+*.tsbuildinfo
+apps/web/next-env.d.ts

@@ -11,3 +11,14 @@ Plataforma SaaS multiempresa de gestión inteligente de estacionamientos: funcio
 - [`docs/adr/`](docs/adr/) — decisiones de arquitectura.
 - [`docs/codex/`](docs/codex/) — plantilla y plan de tareas para Codex.
 - [`CLAUDE.md`](CLAUDE.md) · [`AGENTS.md`](AGENTS.md) — instrucciones para agentes.
+
+## Desarrollo
+
+Usa Node.js 26.15.1 LTS (`.nvmrc`) y pnpm 12.30.1. Desde la raíz ejecuta `pnpm install` y luego los siguientes comandos de Turborepo.
+
+- `pnpm lint` comprueba el código y los límites entre módulos.
+- `pnpm typecheck` verifica los tipos en modo estricto.
+- `pnpm test` ejecuta las pruebas de la API y de dominio.
+- `pnpm build` compila las aplicaciones y los paquetes.
+
+Para comprobar el rechazo de una importación desde la API en dominio, ejecuta `pnpm test:boundaries` con el árbol sin errores de lint. El script crea y elimina un archivo temporal y espera que ESLint lo rechace.

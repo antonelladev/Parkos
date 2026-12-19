@@ -1,0 +1,19 @@
+{
+  "name": "@parkos/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "test": "vitest run src",
+    "start": "node dist/server.js"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2",
+    "@types/node": "26.6.12"
+  },
+  "dependencies": {
+    "fastify": "5.12.10"
+  }
+}

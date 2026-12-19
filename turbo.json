@@ -7,11 +7,19 @@
   ],
   "tasks": {
     "lint": {},
-    "test": { "dependsOn": ["^build"] },
-    "typecheck": { "dependsOn": ["^build"] },
+    "test": {
+      "dependsOn": ["^build"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+    },
+    "test:integration": {
+      "cache": false,
+      "env": ["PARKOS_TEST_DATABASE_URL"]
     }
   }
 }

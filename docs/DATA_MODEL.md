@@ -1,0 +1,31 @@
+# Modelo de datos de Parkos
+
+Las migraciones SQL definen el esquema y sus privilegios. Drizzle refleja las tablas para consultas. El seed carga el catálogo global antes de crear organizaciones.
+
+## Relaciones y acceso
+
+| Tabla            | Relación y lectura                                                                  | Escritura de authenticated                                |
+| ---------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| organizations    | Raíz del tenant, slug único, visible para miembros                                  | org.manage permite cambiar nombre y slug                  |
+| permissions      | Catálogo global visible para authenticated                                          | Ninguna                                                   |
+| roles            | Clave única por organización, visible para miembros                                 | Ninguna                                                   |
+| role_permissions | Par único de rol y permiso. Hereda el tenant y la visibilidad del rol               | Ninguna                                                   |
+| memberships      | Una fila por organización y usuario de auth.users. Los miembros ven su organización | members.manage con las restricciones siguientes           |
+| facilities       | Pertenece a una organización. Requiere facilities.read para consulta                | facilities.manage permite crear, cambiar datos y eliminar |
+
+La FK compuesta de memberships a roles impide combinar organizaciones. La zona debe existir en pg_timezone_names. La moneda se valida por formato de tres mayúsculas, sin consultar el catálogo ISO. Las marcas de tiempo usan timestamptz.
+
+## Roles del sistema
+
+La función app.create_organization crea en una transacción la organización, los cinco roles, sus permisos y la membresía owner de auth.uid(). Todos reciben facilities.read. Operator y cashier solo reciben esa lectura. Auditor añade audit.read. Admin recibe además de ambas lecturas members.manage y facilities.manage. Owner añade org.manage.
+
+Solo la función inicial asigna owner. Quien gestiona miembros puede asignar roles distintos de owner a terceros. No puede cambiar ni borrar su propia membresía, intervenir sobre un owner ni editar roles o permisos. La transferencia de propiedad queda pendiente. Antes de admitir roles personalizados hay que limitar también qué permisos puede delegar cada gestor.
+
+Todas las tablas fuerzan RLS. Se retiran los privilegios predeterminados, incluido TRUNCATE. Anon carece de acceso. Las funciones app.is_member y app.has_permission consultan la identidad del JWT. Estas y la creación usan SECURITY DEFINER con search_path fijo y propietario con BYPASSRLS para evitar recursión. Solo authenticated recibe EXECUTE entre los roles de aplicación. El API deberá usar un rol sin BYPASSRLS y filtrar cada consulta por organización.
+
+## Agregar una tabla
+
+1. Añadir migración con organization_id UUID NOT NULL e índice, FK a organizations y referencias compuestas para relaciones dentro del tenant.
+2. Activar ENABLE y FORCE ROW LEVEL SECURITY, revocar privilegios por defecto y conceder solo operaciones y columnas necesarias. Mantener inmutable organization_id.
+3. Definir políticas para authenticated con USING y WITH CHECK según membresía y permisos. Actualizar seed, asignaciones y esquema Drizzle.
+4. Probar acceso permitido, aislamiento entre organizaciones, denegación a anon y FK cruzadas. Verificar SQLSTATE o cantidad de filas y repetir tras el reset local.

@@ -35,3 +35,18 @@ pnpm test:boundaries
 - `pnpm build` compila las aplicaciones y los paquetes.
 
 Para comprobar el rechazo de una importación desde la API en dominio, ejecuta `pnpm test:boundaries` con el árbol sin errores de lint. El script crea y elimina un archivo temporal y espera que ESLint lo rechace.
+
+## Base de datos
+
+Con Docker Desktop activo y las dependencias instaladas con `pnpm install --frozen-lockfile`, el operador puede ejecutar desde la raíz los mismos pasos que CI.
+
+```sh
+pnpm db:start
+pnpm db:reset
+pnpm test:integration
+pnpm db:stop
+```
+
+**El reset elimina los datos locales de Parkos** y aplica migraciones y seed. El arranque conserva PostgreSQL y Auth para disponer de auth.users. La parada se limita a parkos y conserva sus datos.
+
+Vitest usa por defecto `postgresql://postgres:postgres@127.0.0.1:54322/postgres`. Para otra instancia local de prueba, define `PARKOS_TEST_DATABASE_URL` sin parámetros, con localhost, 127.0.0.1 o [::1] y un usuario capaz de crear fixtures en auth.users y cambiar de rol. Esta variable solo afecta a las pruebas. Cada escenario revierte su transacción. Sin base accesible la integración falla. `pnpm test` sigue siendo independiente. Ver [modelo y políticas](docs/DATA_MODEL.md).

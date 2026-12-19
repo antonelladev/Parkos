@@ -1,0 +1,52 @@
+# STATUS — PARKOS
+
+_Última actualización: 2026-12-19 07:00 UTC (03:00 La Paz) · por Claude_
+
+## Fase actual
+**Fase 0 — Descubrimiento y planificación.** No hay código de aplicación. No hay despliegues, gastos ni recursos creados.
+
+## Dónde vive el trabajo
+| Qué | Dónde | Estado |
+|---|---|---|
+| Borrador del repositorio | Carpeta del proyecto Claude: `/mnt/project-files/parkos-repo/` (persistente, no depende de la Mac) | En curso |
+| Repositorio GitHub `antonelladev/parkos` | https://github.com/antonelladev/parkos | Creado; documentos de Fase 0 en PR |
+| Mac de la propietaria | Solo se consultó información del dispositivo (lectura). Ningún proceso corre ahí | Seguro para apagar |
+
+## Completado
+- PROJECT_CONTEXT.md copiado a la raíz del borrador.
+- CLAUDE.md y AGENTS.md creados.
+- Verificación de Codex Dispatch (ver resultado abajo).
+- Investigación inicial: pagos en Bolivia (QR interoperable, OpenBCB, dLocal, EBANX/PagosNet, Libélula), facturación SIN/SFV, estado de la ley de datos personales, competidores, conflicto de nombre "Parkos", costos de Supabase.
+
+## Resultado de la verificación de Codex Dispatch
+- La skill `codex-dispatch` está instalada, pero **el servidor MCP de Codex no está conectado** en la sesión cloud ni figura entre los MCP locales de la Mac. Resultado: **no funcional todavía**.
+- En la Mac existe `~/.codex` → Codex probablemente está instalado y con sesión iniciada (no verificado).
+- Para activarlo hace falta, con aprobación de la propietaria: (a) sesión Remote Control en la Mac, o (b) registrar `codex mcp-server` como MCP en Claude. Alternativa ya documentada: issues de GitHub + Codex cloud/app con PRs.
+
+## Completado en esta sesión (además de lo anterior)
+- `docs/discovery/DISCOVERY.md`: verificación de herramientas, competidores, pagos/facturación/datos en Bolivia, auditoría crítica (12 requisitos faltantes), matriz de 20 riesgos, alcance MVP y versiones, arquitectura, modelo comercial, costos, dirección visual, criterios de aceptación y 8 decisiones.
+- ADRs propuestos 0001–0004 (monolito modular, stack, modelo de dominio, hosting).
+- `docs/codex/TASK_TEMPLATE.md` y `docs/codex/PHASE1_PLAN.md` (10 paquetes, **no despachar** hasta aprobar D2/D3/D5).
+- README y .gitignore. Commits locales `db267a4` y `1b5d45f` en `main` del borrador (sin remoto).
+
+## Pospuesto a propósito
+- Prototipos visuales de 3 pantallas: esperan el nombre (D1) y el concepto visual (D7) para no rehacer trabajo.
+- `docs/PRD.md`, `DATA_MODEL.md`, `SECURITY.md` (threat model), `TEST_PLAN.md`: se redactan tras aprobar el alcance (D3).
+
+## Decisiones tomadas
+- D1 Nombre: **Parkos** (decisión de la propietaria, riesgo de marca aceptado).
+- D2 Stack: **TypeScript de punta a punta** (ADR-0002 aceptado, 2026-12-19 15:46 UTC).
+- D5 Repo: **antonelladev/parkos** creado por la propietaria (privado).
+
+## Bloqueos que requieren a la propietaria (para las 9:00 La Paz)
+2. Aprobar la prueba real de Codex (Remote Control en la Mac o MCP de Codex).
+3. Decisiones pendientes: D3 alcance del MVP, D4 hosting, D7 dirección visual, D8 entrevistas.
+
+## Nombre del producto
+**Decidido por la propietaria (2026-12-19): Parkos.** Riesgo conocido y aceptado: parkos.com es una marca activa de reservas de estacionamiento en aeropuertos (Europa/Australia). Mitigación pendiente: revisar disponibilidad en SENAPI (Bolivia) y dominio antes de lanzar comercialmente; el producto se presenta como "Parkos" con identidad visual propia.
+
+## Pruebas ejecutadas
+Ninguna (no existe código).
+
+## Siguiente tarea concreta
+Esperar decisiones D1–D8 de la propietaria. Luego: subir el borrador al repo, verificar Codex en la Mac, prototipar 3 pantallas y redactar PRD + modelo de datos + threat model.

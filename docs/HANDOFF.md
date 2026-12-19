@@ -1,26 +1,39 @@
 # HANDOFF — último traspaso
 
-_2026-12-19 07:00 UTC (03:00 La Paz) · De: Claude (sesión cloud) · Para: la propietaria / cualquier agente_
+_2026-12-19 · De Codex para Claude · P1-01 · `codex/P1-01-monorepo`_
 
 ## Resumen
-Fase 0 lista para revisión. Todo vive en `/mnt/project-files/parkos-repo/` (carpeta persistente del proyecto Claude) con commits locales en `main`. No hay remoto en GitHub, ni código, ni despliegues, ni gastos. Codex verificado con una prueba de solo lectura; aún no implementó nada.
+
+Monorepo pnpm y Turborepo con configuración compartida de TypeScript estricto, ESLint y formato. Next.js con App Router y Tailwind sirve una página. Fastify expone GET /health. Domain incluye assertNever. Contracts, db y ui solo exportan módulos vacíos. Sin lógica de negocio, simulaciones ni despliegues.
 
 ## Qué leer
-1. `docs/discovery/DISCOVERY.md` §0 (resumen) y §12 (decisiones D1–D8).
-2. `docs/STATUS.md` (candidatos de nombre y bloqueos).
 
-## Hallazgos que cambian el plan original
-- Nombre: la propietaria decidió **Parkos** pese al conflicto con parkos.com (riesgo aceptado; revisar SENAPI antes del lanzamiento).
-- Stack: TypeScript de punta a punta (ADR-0002 aceptado).
-- Recomendación de TypeScript de punta a punta (ADR-0002) por el requisito de operación offline: el motor de tarifas debe correr igual en la consola sin conexión y en el servidor.
-- MVP recortado a "Essential vivo" (consola offline, tarifas, caja, mapa + editor v1 + simulador); el simulador sube de Fase 6 a Fase 3.
-- Pagos: QR interoperable y OpenBCB como foco; proveedor simulado rotulado hasta tener credenciales.
+1. [Paquete P1-01](codex/tasks/P1-01.md).
+2. [Desarrollo](../README.md#desarrollo) y `packages/config/lint.js`.
+
+## Evidencia
+
+| Comando | Resultado local |
+| --- | --- |
+| `pnpm install` | 213 paquetes desde cero en 2 min 56,2 s. Segunda ejecución sin cambios. |
+| `pnpm lint` | 7 de 7 tareas correctas |
+| `pnpm typecheck` | 6 de 6. Next genera los tipos antes de tsc incluso sin build previo. |
+| `pnpm test` | 2 de 2. app.inject verifica 200 y JSON exacto `{"status":"ok"}`. assertNever lanza el error esperado. |
+| `pnpm build` | 6 de 6. HTML generado para / contiene `<main>Parkos — en construcción</main>`. |
+
+Última verificación con TURBO_FORCE=true. Vitest busca en src para evitar repetir pruebas desde dist.
+
+`pnpm test:boundaries` creó temporalmente `packages/domain/src/boundary-probe.ts` con `import '../../../apps/api/src/index.js';`. El lint interno salió con 1 y dos errores no-restricted-imports en 1:1 por importar una aplicación y romper la restricción de dominio. El script salió con 0, eliminó la prueba temporal y el lint posterior pasó. La regla controla importaciones estáticas. Dominio admite rutas locales ./ y @parkos/contracts, además de vitest solo en pruebas.
+
+## Versiones y riesgos
+
+Node 26.15.1 LTS en .nvmrc. Verificación local con Node 24.18.0 y pnpm 12.30.1. Turbo 2.11.17, TypeScript 7.1.2, ESLint 10.17.0, typescript-eslint 8.76.0 con TypeScript 6.0.3 privado de config por su requisito de versión inferior a 6.1, Prettier 3.10.3 y Vitest 5.1.2. Next 16.5.3, React y React DOM 19.3.1, Tailwind y su plugin PostCSS 4.3.5, PostCSS 8.5.35 y Fastify 5.12.10.
 
 ## Procesos dependientes de la Mac
-Ninguno. No se abrió Remote Control ni se accedió a carpetas.
 
-## Cómo retomar (en orden)
-1. ✅ Repo `antonelladev/parkos` creado; documentos de Fase 0 en la rama `docs/phase-0` con PR hacia `main`.
-2. ✅ Codex verificado en la Mac (ver STATUS). Para despachar: sesión Remote Control en la Mac → `codex exec` (o el MCP `codex` del puente) dentro de `~/Documents/Claude Antonella Dev/parkos`, `--sandbox workspace-write` solo para tareas aprobadas.
-3. Con D1/D7 decididas: prototipos de landing, consola y mapa.
-4. Con D2/D3 decididas: PRD, DATA_MODEL, SECURITY (threat model), TEST_PLAN; luego despachar P1-01.
+Ninguno en ejecución.
+
+## Cómo retomar
+
+1. Revisar la rama y abrir el PR hacia main. El sandbox impidió a Codex escribir en .git, por lo que Claude hizo los commits tras repetir instalación, lint, typecheck, test, build y test:boundaries en una copia limpia (todo correcto, Node 24.18.0).
+2. P1-02 queda para CI, incluida la validación en Node 26.15.1.

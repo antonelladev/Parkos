@@ -29,9 +29,9 @@ TOKEN=$(curl -fsS "$AUTH/signup" -H "apikey: $KEY" -H 'Content-Type: application
   -d "{\"email\":\"parkos-$(uuidgen)@example.com\",\"password\":\"$(uuidgen)\"}" | jq -er .access_token)
 bearer="Authorization: Bearer $TOKEN"
 curl -fsS "$API/me" -H "$bearer"
-ORG=$(curl -fsS "$API/organizations" -H "$bearer" -H 'Content-Type: application/json' \
+ORG=$(curl -fsS "$API/organizations" -H "$bearer" -H "Idempotency-Key: $(uuidgen)" -H 'Content-Type: application/json' \
   -d "{\"name\":\"Demo\",\"slug\":\"demo-$(date +%s)\"}" | jq -er .id)
-curl -fsS "$API/organizations/$ORG/facilities" -H "$bearer" -H 'Content-Type: application/json' \
+curl -fsS "$API/organizations/$ORG/facilities" -H "$bearer" -H "Idempotency-Key: $(uuidgen)" -H 'Content-Type: application/json' \
   -d '{"name":"Centro","timezone":"America/La_Paz","currency":"BOB"}'
 curl -fsS "$API/organizations/$ORG/facilities" -H "$bearer"
 ```
@@ -48,6 +48,13 @@ Todas las rutas /v1 requieren Authorization Bearer. Usa application/json para PO
 | POST /v1/organizations                   | name y slug en minúsculas con números o guiones. Devuelve 201 con id y asigna owner                                            |
 | GET /v1/organizations/:orgId/facilities  | facilities.read. Devuelve 200 con una lista de instalaciones                                                                   |
 | POST /v1/organizations/:orgId/facilities | facilities.manage. Recibe name, timezone IANA y currency de tres mayúsculas. Devuelve 201 con esos campos, id y organizationId |
+| GET /v1/organizations/:orgId/audit       | audit.read. Lista por id descendente. limit de 1 a 100 (50 por defecto), before exclusivo con el id decimal de la última fila. |
+
+Cada evento incluye id como texto decimal, organizationId, actorUserId, action, entityType, entityId, data, requestId y createdAt. Fastify genera el UUID de petición e ignora identificadores del cliente.
+
+POST, PUT, PATCH y DELETE requieren una sola cabecera `Idempotency-Key` de 8 a 128 caracteres ASCII imprimibles sin comas. Tras la autenticación, una clave ausente o inválida da 400. Usa un UUID v4 por envío y consérvalo al reintentar. Los ejemplos generan claves nuevas para altas independientes. Durante 24 horas se repiten el estado y el cuerpo del éxito para el mismo usuario, método, URL concreta y JSON con claves ordenadas. Se vuelven a comprobar los permisos. Si falla la operación se revierte también la reserva. El límite local de espera por bloqueo es de tres segundos (503).
+
+Las HEAD automáticas heredan el caso GET y se ejecutan sin comprobar contenido. La matriz compara los métodos y patrones de onRoute, comprueba 401 y, en rutas de organización, 404 y conteos acotados a los datos de prueba.
 
 Los errores siguen la forma `{"error":{"code":"not_found","message":"Recurso no encontrado"}}`.
 
@@ -58,6 +65,8 @@ Los errores siguen la forma `{"error":{"code":"not_found","message":"Recurso no 
 | 403       | forbidden                    | Permiso insuficiente                                                |
 | 404       | not_found                    | Ruta desconocida u organización ajena                               |
 | 409       | conflict                     | Slug duplicado                                                      |
+| 409       | request_in_progress          | Clave sin respuesta todavía                                         |
+| 422       | idempotency_mismatch         | Misma clave con otra solicitud                                      |
 | 500 / 503 | internal_error / unavailable | Fallo interno o de infraestructura                                  |
 
 Ejecuta pnpm test:integration después del reset. La suite consulta el CLI en memoria, registra usuarios reales de prueba, verifica permisos y limpia sus filas. También comprueba el aislamiento del pool tras commit y rollback.

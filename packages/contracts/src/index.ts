@@ -46,6 +46,8 @@ export const apiError = z.object({
       'not_found',
       'validation_failed',
       'conflict',
+      'request_in_progress',
+      'idempotency_mismatch',
       'internal_error',
       'unavailable',
     ]),

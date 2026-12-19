@@ -10,7 +10,8 @@ export default defineConfig({
     baseURL,
     browserName: 'chromium',
     channel: process.env.PARKOS_E2E_CHANNEL === 'chrome' ? 'chrome' : undefined,
-    trace: 'off',
+    trace: process.env.CI !== undefined ? 'retain-on-failure' : 'off',
+    screenshot: process.env.CI !== undefined ? 'only-on-failure' : 'off',
   },
   webServer: [
     {

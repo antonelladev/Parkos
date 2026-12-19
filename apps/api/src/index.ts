@@ -1,8 +1,10 @@
+import { z } from 'zod';
+import { observe, requireKey, createOnce, InProgress } from './hardening.js';
 import Fastify, { type FastifyRequest, type FastifyInstance } from 'fastify';
 import { userDatabase, type Transaction } from '@parkos/db';
 import * as schema from '@parkos/contracts';
 import { auth, config, Failure, type Config } from './auth.js';
-import type { z } from 'zod';
+
 import type { Writable } from 'node:stream';
 
 const messages = {
@@ -11,6 +13,7 @@ const messages = {
   403: ['forbidden', 'Permiso insuficiente'],
   404: ['not_found', 'Recurso no encontrado'],
   409: ['conflict', 'Registro duplicado'],
+  422: ['idempotency_mismatch', 'Clave usada con otros datos'],
   413: ['validation_failed', 'Cuerpo demasiado grande'],
   500: ['internal_error', 'Error interno'],
   503: ['unavailable', 'Servicio no disponible'],
@@ -38,12 +41,39 @@ function routes(app: FastifyInstance, db: ReturnType<typeof userDatabase>) {
   app.post('/v1/organizations', async (req, reply) => {
     const { name, slug } = input(schema.newOrganization, req.body);
     const result = await run(req, async (sql) =>
-      schema.createdOrganization.parse(
-        (await sql`select app.create_organization(${name},${slug}) as id`)[0],
+      createOnce(req, sql, async () =>
+        schema.createdOrganization.parse(
+          (await sql`select app.create_organization(${name},${slug}) as id`)[0],
+        ),
       ),
     );
-    return reply.code(201).send(result);
+    return reply.code(result.status).send(result.body);
   });
+  app.get(
+    '/v1/organizations/:orgId/audit',
+    {
+      preHandler: requirePermission('audit.read', (req) => {
+        const decimal = z.string().regex(/^[1-9]\d*$/);
+        const { limit, before } = input(
+          z.strictObject({
+            limit: decimal.pipe(z.coerce.number<string>().max(100)).default(50),
+            before: decimal
+              .max(19)
+              .refine(
+                (v) =>
+                  v.length < 19 ||
+                  (v.length === 19 && v <= '9223372036854775807'),
+              )
+              .optional(),
+          }),
+          req.query,
+        );
+        return async (sql, id) =>
+          sql`select id::text,organization_id as "organizationId",actor_user_id as "actorUserId",action,entity_type as "entityType",entity_id as "entityId",data,request_id as "requestId",created_at as "createdAt" from audit_log where organization_id=${id} and (${before ?? null}::bigint is null or id<${before ?? null}::bigint) order by audit_log.id desc limit ${limit}`;
+      }),
+    },
+    async (req) => req.result,
+  );
   const path = '/v1/organizations/:orgId/facilities';
   // El hook completa la transacción antes de entregar el resultado al handler.
   function requirePermission<T>(
@@ -60,6 +90,11 @@ function routes(app: FastifyInstance, db: ReturnType<typeof userDatabase>) {
           await sql`select app.is_member(${orgId}) as member,app.has_permission(${orgId},${permission}) as allowed`;
         if (!access?.member) throw new Failure(404);
         if (!access.allowed) throw new Failure(403);
+        if (req.mutationKey) {
+          const result = await createOnce(req, sql, () => query(sql, orgId));
+          req.savedStatus = result.status;
+          return result.body;
+        }
         return query(sql, orgId);
       });
     };
@@ -86,19 +121,23 @@ function routes(app: FastifyInstance, db: ReturnType<typeof userDatabase>) {
           schema.newFacility,
           req.body,
         );
-        return async (sql, id) =>
-          schema.facility.parse(
+        return async (sql, id) => {
+          const row = schema.facility.parse(
             (
               await sql`insert into facilities(organization_id,name,timezone,currency) values(${id},${name},${timezone},${currency}) returning id,organization_id as "organizationId",name,timezone,currency`
             )[0],
           );
+          await sql`select app.audit(${id},'facility.created','facility',${row.id},'{}',${req.id})`;
+          return row;
+        };
       }),
     },
-    async (req, reply) => reply.code(201).send(req.result),
+    async (req, reply) => reply.code(req.savedStatus!).send(req.result),
   );
 }
 declare module 'fastify' {
   interface FastifyRequest {
+    savedStatus?: number;
     result: unknown;
   }
 }
@@ -106,12 +145,15 @@ export function createApp(options: Config, stream?: Writable) {
   const c = config.parse(options);
   const db = userDatabase(c.DATABASE_URL);
   const app = Fastify({
+    requestIdHeader: false,
+    genReqId: () => crypto.randomUUID(),
     logger: {
       stream,
       redact: ['req.headers.authorization', 'headers.authorization'],
     },
     logController: new Fastify.LogController({ disableRequestLogging: true }),
   });
+  observe(app);
   app.addHook('onClose', async () => {
     await db.client.end({ timeout: 5 });
   });
@@ -123,7 +165,7 @@ export function createApp(options: Config, stream?: Writable) {
           return reply
             .header(
               'Access-Control-Allow-Headers',
-              'Authorization, Content-Type',
+              'Authorization, Content-Type, Idempotency-Key',
             )
             .header('Access-Control-Allow-Methods', 'GET, POST')
             .code(204)
@@ -136,20 +178,25 @@ export function createApp(options: Config, stream?: Writable) {
   app.setErrorHandler((error, req, reply) => {
     const e = error as { code?: string; statusCode?: number };
     const status =
-      error instanceof Failure
-        ? error.status
-        : e.code === '23505'
-          ? 409
-          : e.code === '23514'
-            ? 400
-            : e.code === '42501'
-              ? 403
-              : e.statusCode === 413
-                ? 413
-                : e.statusCode === 400 || e.statusCode === 415
-                  ? 400
-                  : 500;
-    const [code, message] = messages[status as keyof typeof messages];
+      e.code === '55P03'
+        ? 503
+        : error instanceof Failure
+          ? error.status
+          : e.code === '23505'
+            ? 409
+            : e.code === '23514'
+              ? 400
+              : e.code === '42501'
+                ? 403
+                : e.statusCode === 413
+                  ? 413
+                  : e.statusCode === 400 || e.statusCode === 415
+                    ? 400
+                    : 500;
+    const [code, message] =
+      error instanceof InProgress
+        ? ['request_in_progress', 'Solicitud en curso']
+        : messages[status as keyof typeof messages];
     if (status === 401) reply.header('WWW-Authenticate', 'Bearer');
     if (status >= 500) {
       const source = error instanceof Failure ? error.cause : error;
@@ -173,6 +220,7 @@ export function createApp(options: Config, stream?: Writable) {
   app.get('/health', async () => ({ status: 'ok' }));
   app.register(async (scope) => {
     await auth(scope, c);
+    scope.addHook('onRequest', requireKey);
     routes(scope, db);
   });
   return app;

@@ -35,7 +35,7 @@ export default async function Page() {
               title="Aún no tienes organizaciones"
               description="Crea la primera para gestionar tus instalaciones."
             />
-            <Editor />
+            <Editor initialKey={crypto.randomUUID()} />
           </>
         )}
       </Card>

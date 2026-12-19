@@ -53,6 +53,7 @@ export default async function Page({
           {['owner', 'admin'].includes(current.role) && (
             <Card className="min-w-0 p-5">
               <Editor
+                initialKey={crypto.randomUUID()}
                 orgId={current.id}
                 zones={Intl.supportedValuesOf('timeZone')}
               />

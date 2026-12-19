@@ -1,29 +1,15 @@
 import 'server-only';
-import { createServerClient } from '@supabase/ssr';
+
 import { apiError, me, orgParams } from '@parkos/contracts';
-import { cookies } from 'next/headers';
+import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 import type { z } from 'zod';
-import { apiUrl, authConfig } from './config';
+import { apiUrl } from './config';
 const token = cache(async () => {
-  const jar = await cookies();
-  const { url, key } = authConfig();
-  const client = createServerClient(url, key, {
-    cookies: {
-      getAll: () => jar.getAll(),
-      setAll() {
-        /* El proxy persiste el refresco. */
-      },
-    },
-  });
-  const { data } = await client.auth.getClaims();
-  if (!data) redirect('/login');
-  const {
-    data: { session },
-  } = await client.auth.getSession();
-  if (!session) redirect('/login');
-  return session.access_token;
+  const access = (await headers()).get('x-parkos-access');
+  if (!access) redirect('/login');
+  return access;
 });
 export async function requireSession() {
   await token();
@@ -36,6 +22,7 @@ export async function apiFetch<T>(
   path: string,
   schema: z.ZodType<T>,
   body?: object,
+  key?: string,
 ) {
   const access = await token();
   const base = apiUrl();
@@ -44,6 +31,7 @@ export async function apiFetch<T>(
     response = await fetch(new URL('/v1/' + path, base), {
       method: body ? 'POST' : 'GET',
       headers: {
+        ...(key ? { 'Idempotency-Key': key } : {}),
         Authorization: 'Bearer ' + access,
         'Content-Type': 'application/json',
       },
@@ -60,8 +48,13 @@ export async function apiFetch<T>(
   if (response.status === 404) notFound();
   if (!response.ok) {
     if (response.status >= 500) return unavailable(body);
-    if (!apiError.safeParse(payload).success) throw Error('Error del API');
-    return { ok: false, status: response.status } as const;
+    const parsedError = apiError.safeParse(payload);
+    if (!parsedError.success) throw Error('Error del API');
+    return {
+      ok: false,
+      code: parsedError.data.error.code,
+      status: response.status,
+    } as const;
   }
   const parsed = schema.safeParse(payload);
   if (!parsed.success) throw Error('Respuesta inválida');

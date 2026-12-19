@@ -1,0 +1,22 @@
+{
+  "name": "@parkos/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.check.json",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run src",
+    "start": "node dist/server.js",
+    "test:integration": "pnpm run build && vitest run integration"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2",
+    "@types/node": "26.6.12",
+    "@parkos/db": "workspace:*"
+  },
+  "dependencies": {
+    "postgres": "3.4.7",
+    "zod": "4.3.6"
+  }
+}

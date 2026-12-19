@@ -1,10 +1,10 @@
 # STATUS — Parkos
 
-_Última actualización: 2026-12-19 17:55 UTC (13:55 La Paz) · por Claude_
+_Última actualización: 2026-12-19 20:45 UTC (16:45 La Paz) · por Claude_
 
 ## Fase actual
 
-**Fase 1 — Fundamentos (casi cerrada).** Fusionadas P1-01 (#2), P1-02 (#3), P1-03 (#4) y P1-09 (#5). Con CI verde y pendientes de fusión por la propietaria: P1-04 (#6) y P1-10 (#7, depende del #6). Desde P1-10 la propietaria puede crear cuenta, organización e instalaciones en local. Sin despliegues ni gastos.
+**Fase 1 — Fundamentos: completa, pendiente de fusión.** Fusionadas P1-01 a P1-04, P1-09 y P1-10 (#2–#7). Pendientes de que la propietaria fusione, **en este orden**: #8 (P1-05/06) y #9 (P1-07, depende del #8). La Fase 2 está propuesta en `docs/codex/PHASE2_PLAN.md` y continúa en un hilo nuevo. Sin despliegues ni gastos.
 
 ## Dónde vive el trabajo
 
@@ -34,15 +34,17 @@ _Última actualización: 2026-12-19 17:55 UTC (13:55 La Paz) · por Claude_
 
 ## Completado
 
-| Tarea                                                                    | PR           | Verificación                                                                                                                           |
-| ------------------------------------------------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Fase 0: contexto, CLAUDE/AGENTS, DISCOVERY, ADR 0001–0004, plan          | #1           | Revisión documental                                                                                                                    |
-| P1-01 Monorepo base                                                      | #2           | Local Node 24.18                                                                                                                       |
-| P1-02 CI GitHub Actions                                                  | #3           | CI verde Node 26.15.1                                                                                                                  |
-| P1-03 Base de datos, organizaciones, roles, RLS forzado                  | #4           | db:reset + integración 3/3 en la Mac; CI `integration` verde. Revisión: catálogo de permisos movido a la migración                     |
-| P1-09 Tokens y 9 componentes, temas oscuro/claro                         | #5           | test 4, axe sin violaciones, check:contrast 45+45 pares; CI verde                                                                      |
-| P1-04 Autenticación JWT (ES256/JWKS) y autorización con RLS por petición | #6 (abierto) | test 11, integración 5/5, 24 curl, 60 peticiones intercaladas; CI verde                                                                |
-| P1-10 Web: registro, login, organización, instalaciones                  | #7 (abierto) | test 32, E2E Playwright 3× verde en la Mac; CI verde (job `integration` fijado a ubuntu-24.04 porque Playwright 1.60 no soporta 26.04) |
+| Tarea                                                                             | PR           | Verificación                                                                                                                           |
+| --------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Fase 0: contexto, CLAUDE/AGENTS, DISCOVERY, ADR 0001–0004, plan                   | #1           | Revisión documental                                                                                                                    |
+| P1-01 Monorepo base                                                               | #2           | Local Node 24.18                                                                                                                       |
+| P1-02 CI GitHub Actions                                                           | #3           | CI verde Node 26.15.1                                                                                                                  |
+| P1-03 Base de datos, organizaciones, roles, RLS forzado                           | #4           | db:reset + integración 3/3 en la Mac; CI `integration` verde. Revisión: catálogo de permisos movido a la migración                     |
+| P1-09 Tokens y 9 componentes, temas oscuro/claro                                  | #5           | test 4, axe sin violaciones, check:contrast 45+45 pares; CI verde                                                                      |
+| P1-04 Autenticación JWT (ES256/JWKS) y autorización con RLS por petición          | #6           | test 11, integración 5/5, 24 curl, 60 peticiones intercaladas; CI verde                                                                |
+| P1-10 Web: registro, login, organización, instalaciones                           | #7           | test 32, E2E Playwright 3× verde en la Mac; CI verde (job `integration` fijado a ubuntu-24.04 porque Playwright 1.60 no soporta 26.04) |
+| P1-05/06 Aislamiento obligatorio por ruta, Idempotency-Key, auditoría append-only | #8 (abierto) | test 42, integración 2/2, E2E 3/3 y 10/10 con CPU ×5; CI verde tras el arreglo f79e7f2                                                 |
+| P1-07 Outbox transaccional y worker                                               | #9 (abierto) | test 44, integración 3/3 (2 workers × 200 eventos, reinicio, 10 intentos), E2E 3/3                                                     |
 
 ## Riesgos y pendientes de seguridad (antes de publicar)
 
@@ -52,6 +54,9 @@ _Última actualización: 2026-12-19 17:55 UTC (13:55 La Paz) · por Claude_
 - Supabase local escucha en la red local con claves de desarrollo: solo datos de prueba.
 - Sin transferencia de propiedad de organización ni flujo de baja de cuenta (`memberships.user_id` sin `on delete`).
 - "No encontrado" de la web responde 200. Sin recuperación de contraseña.
+
+- E2E: en CI, una carga de `/app` no hidrató dos veces (#7 y #8). Mitigado: los formularios de alta funcionan sin JS (f79e7f2). Causa sin demostrar; acceso, registro, menú y salida aún requieren JS. Si reaparece, el artefacto `playwright-failure` de CI trae la traza (bajarlo desde el navegador).
+- Worker: `pnpm dev` no lo arranca (`pnpm worker`); sin limpieza de eventos procesados ni de claves de idempotencia vencidas.
 
 ## Deuda técnica conocida
 
@@ -67,5 +72,6 @@ _Última actualización: 2026-12-19 17:55 UTC (13:55 La Paz) · por Claude_
 
 ## Siguiente tarea concreta
 
-1. Propietaria: fusionar #6 y luego #7.
-2. Claude: P1-05 (pruebas automáticas de aislamiento por ruta), P1-06 (Idempotency-Key + auditoría) y P1-07 (outbox), luego especificar Fase 2 (tarifas, plazas, entradas/salidas, caja, consola offline).
+1. Propietaria: fusionar #8 y luego #9 (cuando su CI esté verde).
+2. Hilo nuevo: revisar con la propietaria `docs/codex/PHASE2_PLAN.md` y empezar por P2-01 (pisos, zonas y plazas).
+3. Antes de publicar: D4 hosting, video sin emblemas de marca, límite de peticiones y CSP.

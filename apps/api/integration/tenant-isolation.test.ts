@@ -144,6 +144,7 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       ];
       checkIsolation(registeredRoutes(app), matrix);
       const counts = async () => sql`select
+ (select count(*) from outbox_events where organization_id in (${id},${other.id})) outbox,
  (select count(*) from facilities where organization_id in (${id},${other.id})) facilities,
  (select count(*) from audit_log where organization_id in (${id},${other.id})) events,
  (select count(*) from memberships where organization_id in (${id},${other.id})) members,
@@ -185,9 +186,20 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       await call(b.token, foreign, 201, body);
       await call(a.token, foreign, 404);
       await call(a.token, foreign, 404, body);
+      const emitted = () =>
+        sql`select type,payload from outbox_events where organization_id=${id} order by type`;
+      const organizationEvent = {
+        type: 'organization.created',
+        payload: { organizationId: id },
+      };
+      expect(await emitted()).toEqual([organizationEvent]);
       const key = failedKey;
       const created = await call(a.token, path, 201, body, key);
       expect(await call(a.token, path, 201, body, key)).toEqual(created);
+      expect(await emitted()).toEqual([
+        { type: 'facility.created', payload: { facilityId: created.id } },
+        organizationEvent,
+      ]);
       const events = await call(a.token, audit, 200);
       expect(events).toEqual([
         expect.objectContaining({
@@ -275,6 +287,7 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
           for (const {
             id,
           } of await tx`select id from organizations where slug in ${tx(slugs)} and id in (select organization_id from audit_log where action='organization.created' and actor_user_id in ${tx(users)})`) {
+            await tx`delete from outbox_events where organization_id=${id}`;
             await tx`delete from audit_log where organization_id=${id}`;
             await tx`delete from facilities where organization_id=${id}`;
             await tx`delete from memberships where organization_id=${id}`;

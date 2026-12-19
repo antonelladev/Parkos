@@ -128,6 +128,7 @@ function routes(app: FastifyInstance, db: ReturnType<typeof userDatabase>) {
             )[0],
           );
           await sql`select app.audit(${id},'facility.created','facility',${row.id},'{}',${req.id})`;
+          await sql`select app.emit(${id},'facility.created',jsonb_build_object('facilityId',${row.id}::uuid))`;
           return row;
         };
       }),

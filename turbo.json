@@ -15,7 +15,11 @@
     },
     "test:integration": {
       "cache": false,
-      "env": ["PARKOS_TEST_DATABASE_URL", "PARKOS_API_DB_PASSWORD"],
+      "env": [
+        "PARKOS_TEST_DATABASE_URL",
+        "PARKOS_API_DB_PASSWORD",
+        "PARKOS_WORKER_DB_PASSWORD"
+      ],
       "dependsOn": ["^build"]
     },
     "test:e2e": {

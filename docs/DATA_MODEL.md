@@ -39,3 +39,9 @@ audit_log referencia la organización sin cascada. Solo audit.read permite leer.
 Un miembro con acceso SQL directo podría repetir eventos válidos, inventar el request_id o alterar sus propias claves. El rol authenticated conserva permisos de escritura en instalaciones y una escritura SQL directa omitiría el registro del API. Restringir el acceso a SQL y RPC y mantener el API como punto de escritura. Los triggers bloquean UPDATE, DELETE y TRUNCATE incluso para postgres mientras están activos. El propietario siempre puede desactivarlos. Limitar y supervisar privilegios administrativos y cambios DDL.
 
 La suite DB revierte cada escenario. API y E2E solo usan postgres local para la limpieza, desactivan audit_change bajo bloqueo exclusivo, borran por organización de prueba y vuelven a activarlo y comprobarlo antes del commit. Un fallo revierte también el DDL. La web mantiene su propia limpieza por la frontera que impide importar el paquete DB.
+
+## Outbox transaccional (20261219030000)
+
+La migración conserva los datos previos y solo emite altas nuevas. outbox_events pertenece a la organización y bloquea su borrado. processed_events hereda el tenant mediante event_id y se borra en cascada con el evento. Su clave primaria combina consumidor y evento. El índice parcial outbox_pending ordena pendientes por available_at. attempts es no negativo y last_error admite hasta 500 caracteres.
+
+Ambas tablas fuerzan RLS. authenticated solo puede solicitar la emisión mediante app.emit. parkos_worker cruza organizaciones para entregar eventos y solo puede leer ambas tablas, insertar recibos y actualizar attempts, last_error, available_at y processed_at de la cola. No hereda authenticated. El rol de migración con privilegios administrativos posee las funciones SECURITY DEFINER. [Entrega, límites y operación](EVENTS.md).

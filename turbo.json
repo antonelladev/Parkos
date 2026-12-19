@@ -7,19 +7,21 @@
   ],
   "tasks": {
     "lint": {},
-    "test": {
-      "dependsOn": ["^build"]
-    },
-    "typecheck": {
-      "dependsOn": ["^build"]
-    },
+    "test": { "dependsOn": ["^build"] },
+    "typecheck": { "dependsOn": ["^build"] },
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
     "test:integration": {
       "cache": false,
-      "env": ["PARKOS_TEST_DATABASE_URL"]
+      "env": ["PARKOS_TEST_DATABASE_URL", "PARKOS_API_DB_PASSWORD"],
+      "dependsOn": ["^build"]
+    },
+    "test:e2e": {
+      "cache": false,
+      "dependsOn": ["build", "@parkos/api#build"],
+      "env": ["CI", "PARKOS_E2E_CHANNEL", "PARKOS_TEST_DATABASE_URL"]
     }
   }
 }

@@ -40,7 +40,8 @@ jobs:
       - run: pnpm test:boundaries
 
   integration:
-    runs-on: ubuntu-latest
+    # Playwright 1.60 no instala Chromium en ubuntu-latest (26.04); fijar hasta que lo soporte.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -59,4 +60,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:start
       - run: pnpm db:reset
-      - run: pnpm test:integration
+      - name: Integración de DB y API con Auth local
+        run: pnpm test:integration
+      - run: pnpm --filter @parkos/web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

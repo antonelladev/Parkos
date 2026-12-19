@@ -5,8 +5,9 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.check.json",
-    "build": "tsc",
-    "test:integration": "vitest run integration"
+    "build": "tsc --declaration",
+    "test:integration": "vitest run integration",
+    "setup:local": "pnpm run build && node dist/setup.js"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",
@@ -15,5 +16,6 @@
   "devDependencies": {
     "vitest": "5.1.2",
     "@types/node": "26.6.12"
-  }
+  },
+  "exports": "./dist/index.js"
 }

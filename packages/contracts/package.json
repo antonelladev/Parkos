@@ -5,6 +5,10 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "build": "tsc"
+    "build": "tsc --declaration"
+  },
+  "exports": "./dist/index.js",
+  "dependencies": {
+    "zod": "4.3.6"
   }
 }

@@ -1,31 +1,40 @@
-# HANDOFF — P1-09
+# HANDOFF — P1-10
 
-2026-12-19 · codex/P1-09-ui → main · evidencia local
+Rama `codex/P1-10-shell` hacia main. Portada, registro, acceso, cierre de sesión, selección y alta de organizaciones, listado y alta de instalaciones. [Arranque y recorrido local](WEB.md). La navegación pendiente lleva «Próximamente». Sin datos ni proveedores simulados.
 
-## Implementación y simulación
+Next 16.5.3, @supabase/ssr 0.10.3, @supabase/supabase-js 2.105.3 y Zod 4.3.6. El proxy refresca cookies sin caché. El servidor verifica claims antes de leer la sesión y envía el token al API con límite de ocho segundos. Los contratos y componentes existentes se reutilizan sin cambios. La configuración pública se lee en ejecución.
 
-Tokens, CSS generado, nueve componentes, fuentes locales, portada y catálogo con ambos temas. El catálogo etiqueta los datos simulados. Las acciones solo modifican estado local. Ver [sistema visual](DESIGN_SYSTEM.md).
+## Verificación local
 
-Ejecutar `pnpm --filter @parkos/web dev` y abrir http://localhost:3000/design. HTTP 200, noindex y ambos data-theme comprobados. Next transpila directamente las fuentes de @parkos/ui mediante next.config.ts. No depende de dist. Se desactivó la generación automática de AGENTS.md de Next para respetar la lista cerrada. Turbopack dev falló solo dentro del sandbox de Codex. El operador comprobó fuera de él que `next dev` funciona y recarga los cambios de packages/ui, por lo que se conserva el comando estándar.
+Node 24.18.0 y pnpm 12.30.1. El proyecto pide Node 26.x. Los siete comandos terminaron con código 0.
 
-Tras la revisión visual, el operador cambió el estado inactivo de tachado a opacidad del 50 % y añadió contorno a Badge y Alert, que en el tema claro no se distinguían de la tarjeta.
+| Comando              | Resultado                                                          |
+| -------------------- | ------------------------------------------------------------------ |
+| pnpm format:check    | All matched files use Prettier code style!                         |
+| pnpm lint            | 7 successful, 7 total                                              |
+| pnpm typecheck       | 9 successful, 9 total, incluidos los tipos de E2E                  |
+| pnpm test            | 7 successful, 7 total. Vitest 5.1.2, 32 pruebas, 12 de redirección |
+| pnpm build           | 6 successful, 6 total sin configurar variables de la web           |
+| pnpm test:boundaries | ESLint rechazó la importación prohibida como se esperaba           |
+| pnpm check:contrast  | 45 pares por tema, oscuro y claro                                  |
 
-## Evidencia local
+## Verificación con base real
 
-| Comando              | Resultado                                                         |
-| -------------------- | ----------------------------------------------------------------- |
-| pnpm format:check    | All matched files use Prettier code style!                        |
-| pnpm lint            | 7 successful, 7 total                                             |
-| pnpm typecheck       | 7 successful, 7 total                                             |
-| pnpm test            | 4 successful, 4 total. UI 2/2, dominio 1/1, API 1/1               |
-| pnpm build           | 6 successful, 6 total. / y /design estáticas                      |
-| pnpm test:boundaries | Salida 0. Dos errores no-restricted-imports esperados en la sonda |
-| pnpm check:contrast  | dark 45 pares OK · light 45 pares OK                              |
+Ejecutada por el operador con PostgreSQL, Auth, API y Google Chrome reales, en Node 24.18.0.
 
-CSS compilado verificado para bg-surface, text-muted, border-border-strong, rayado, primary-hover, foco de 2 px, alturas de 44 y 52 px y movimiento reducido. axe-core en jsdom no reportó violaciones en la muestra de estados. El contraste se calculó por separado sobre tokens. Se añadió el comando al flujo de CI.
+| Comprobación                             | Resultado                                                                |
+| ---------------------------------------- | ------------------------------------------------------------------------ |
+| PARKOS_E2E_CHANNEL=chrome pnpm test:e2e  | Tres ejecuciones seguidas correctas, sin restos en la base               |
+| axe a 390 y 1440 px                      | Sin violaciones en /login, /app y /app/[orgId]/instalaciones             |
+| Acceso a la organización de otro usuario | No encontrado, sin mostrar su nombre                                     |
+| Operador                                 | Ve la lista, no ve el formulario y el API responde 403 si fuerza el alta |
+| /login?next=//evil.example               | Permanece en el sitio                                                    |
+| pnpm dev y SIGTERM                       | Arranca API y web en 127.0.0.1. Cierra con código 0 y libera los puertos |
 
-## Riesgos y pendientes
+La primera ejecución detectó la falta de títulos de página, ya corregida. El operador ajustó después el E2E (lectura del token antes de la navegación y búsqueda de la zona horaria) y el tamaño del logo de la portada.
 
-Node local 24.18.0 con aviso de motor frente a 26.x declarado, pnpm 12.30.1. El operador repitió los siete comandos en una copia limpia y revisó capturas a 1440 y 390 px, sin desbordes, errores de consola ni recursos externos. El contraste se calcula sobre pares declarados a mano en contrast.mjs y hay que ampliarlos al añadir estilos. Los controles inactivos quedan fuera de ese cálculo, como permite WCAG. Pendientes verificación en Node 26 y Actions.
+## Pendientes
 
-Anterior: P1-03 (base de datos y RLS) fusionada en el PR #4; su traspaso está en el historial de git.
+Verificar Actions con Node 26 y Chromium de Playwright. Auth local limita registros por minuto. Las cookies de sesión son legibles por JavaScript, como define @supabase/ssr. Una página inexistente muestra «No encontrado» con estado HTTP 200 cuando la carga ya empezó a enviarse, y conserva el título de la sección. El servidor de desarrollo no sirve para producción.
+
+Anterior: P1-04 (API y autenticación). Su traspaso está en el historial de git.

@@ -2,7 +2,7 @@ import { SimulatedBadge } from '@parkos/ui';
 import { Samples } from './samples';
 export const metadata = {
   robots: { index: false },
-  title: 'Catálogo de componentes · uso interno',
+  title: { absolute: 'Catálogo de componentes · uso interno' },
 };
 export default function Design() {
   return (

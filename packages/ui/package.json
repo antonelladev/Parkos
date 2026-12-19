@@ -1,0 +1,10 @@
+{
+  "name": "@parkos/ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc"
+  }
+}

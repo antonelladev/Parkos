@@ -1,0 +1,15 @@
+{
+  "name": "@parkos/domain",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "test": "vitest run src"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2",
+    "@types/node": "26.6.12"
+  }
+}

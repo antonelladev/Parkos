@@ -1,6 +1,6 @@
 # Plan de trabajo para Codex — Fase 1 (Fundamentos)
 
-_Estado: **borrador, no despachar** hasta aprobar D3 (alcance) y D5 (repo). Stack: opción A de ADR-0002 (aceptada)._
+_Estado: **aprobado** (D2, D3 y D5 decididos). P1-09 y P1-10 esperan D7 (dirección visual). Paquetes detallados en `docs/codex/tasks/`._
 
 Orden y dependencias. Cada paquete sigue `TASK_TEMPLATE.md`; aquí va la versión resumida, que Claude expande al despachar.
 

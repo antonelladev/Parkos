@@ -3,7 +3,7 @@
 _Última actualización: 2026-12-19 07:00 UTC (03:00 La Paz) · por Claude_
 
 ## Fase actual
-**Fase 0 — Descubrimiento y planificación.** No hay código de aplicación. No hay despliegues, gastos ni recursos creados.
+**Fase 1 aprobada — Fundamentos.** Primera tarea despachada a Codex: P1-01 (monorepo base, `docs/codex/tasks/P1-01.md`). P1-09/P1-10 esperan la dirección visual (D7). Sin despliegues ni gastos.
 
 ## Dónde vive el trabajo
 | Qué | Dónde | Estado |
@@ -39,10 +39,11 @@ _Última actualización: 2026-12-19 07:00 UTC (03:00 La Paz) · por Claude_
 ## Decisiones tomadas
 - D1 Nombre: **Parkos** (decisión de la propietaria, riesgo de marca aceptado).
 - D2 Stack: **TypeScript de punta a punta** (ADR-0002 aceptado, 2026-12-19 15:46 UTC).
+- D3 Alcance del MVP: **"Essential vivo"** — operación diaria + mapa en vivo, editor v1 y simulador (DISCOVERY §6). Decidido 2026-12-19 15:58 UTC.
 - D5 Repo: **antonelladev/parkos** creado por la propietaria (privado).
 
 ## Bloqueos que requieren a la propietaria (para las 9:00 La Paz)
-3. Decisiones pendientes: D3 alcance del MVP, D4 hosting, D7 dirección visual, D8 entrevistas.
+3. Decisiones pendientes: D4 hosting, D7 dirección visual, D8 entrevistas.
 
 ## Nombre del producto
 **Decidido por la propietaria (2026-12-19): Parkos.** Riesgo conocido y aceptado: parkos.com es una marca activa de reservas de estacionamiento en aeropuertos (Europa/Australia). Mitigación pendiente: revisar disponibilidad en SENAPI (Bolivia) y dominio antes de lanzar comercialmente; el producto se presenta como "Parkos" con identidad visual propia.

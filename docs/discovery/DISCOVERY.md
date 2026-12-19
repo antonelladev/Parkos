@@ -252,7 +252,7 @@ Detalle por historia en `docs/PRD.md` (pendiente de aprobación del alcance).
 |---|---|---|
 | D1 | Nombre del producto | ✅ **Decidido: Parkos** (la propietaria acepta el riesgo de marca con parkos.com; revisar SENAPI y dominio antes del lanzamiento comercial) |
 | D2 | Stack | ✅ **Decidido:** TypeScript de punta a punta (Next.js + API Fastify/Hono + Postgres/Supabase); Python solo para ANPR futuro |
-| D3 | Alcance del MVP | El de §6 ("Essential vivo" con mapa, editor v1, simulador y offline) |
+| D3 | Alcance del MVP | ✅ **Decidido:** el de §6 ("Essential vivo" con mapa, editor v1, simulador y offline) |
 | D4 | Hosting de la demo | Cloudflare (web) + API en plataforma gratuita; Supabase Free con monitor; $25/mes solo si quieres demo siempre activa |
 | D5 | Repositorio | ✅ **Creado:** `antonelladev/parkos`; hacerlo público al tener la demo |
 | D6 | Codex | Activar Codex en tu Mac (Remote Control) o usar Codex cloud con issues de GitHub |

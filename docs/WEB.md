@@ -26,3 +26,7 @@ El recorrido usa dos cuentas temporales, comprueba aislamiento, permisos, navega
 El registro indica un mínimo de seis caracteres. La barra muestra el rol en español y ofrece un selector solo con varias organizaciones. A 390 px, Menú abre la navegación y Escape devuelve el foco al botón. El alta anuncia el éxito y la tarjeta conserva el identificador de zona junto a la ciudad y el desfase GMT actual.
 
 El E2E comprueba el cierre con Escape y reutiliza la sesión de operador para intentar el alta por API. Espera HTTP 403. El último recorrido del operador falló en axe por falta de título en /login. Falta repetirlo tras la corrección.
+
+## Operación
+
+Plazas permite crear series por zona y cambiar disponibilidad. Tarifas acepta punto o coma decimal y convierte a centavos con BigInt. Los cambios rigen para nuevas entradas. Consola permite asignar una plaza compatible, buscar por prefijo y confirmar la salida. Muestra horas locales, estimaciones al consultar y el total al cerrar. No registra cobros. Las tres vistas permiten elegir instalación y usan la API desde el servidor.

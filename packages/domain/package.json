@@ -1,11 +1,12 @@
 {
   "name": "@parkos/domain",
+  "exports": "./dist/index.js",
   "private": true,
   "type": "module",
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "build": "tsc",
+    "build": "tsc --declaration",
     "test": "vitest run src"
   },
   "devDependencies": {

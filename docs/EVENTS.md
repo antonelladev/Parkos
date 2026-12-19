@@ -44,3 +44,7 @@ No hay purga ni reactivación automática. Investigar la causa antes de decidir 
 Agregar cada tipo mediante migración con create or replace de app.emit, manteniendo firma, permisos y search_path fijo. Validar membresía, permiso, entidad del tenant y JSON exacto de identificadores. Emitir en la transacción del cambio y probar reversión, aislamiento y repetición.
 
 Registrar cada Consumer con nombre estable y único junto a mirror en apps/worker/src/worker.ts. Usar el tx recibido para los efectos SQL y filtrar por organization_id. Lanzar un error para revertir. No abrir otra conexión ni esperar servicios externos dentro del bloqueo. Probar recuperación y deduplicación. Un consumidor nuevo solo recibe eventos todavía pendientes. Las pruebas pasan organizaciones propias al constructor interno. El filtro no existe en el entorno del proceso.
+
+## Operación
+
+Cada escritura publica un evento y una auditoría con datos vacíos en la misma transacción. El payload contiene solo el UUID indicado. spaces.created usa facilityId una vez por lote, space.updated usa spaceId, tariff.created usa tariffVersionId y session.opened y session.closed usan sessionId. No se incluyen placas.

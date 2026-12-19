@@ -129,7 +129,41 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       };
       const audit = root + '/' + id + '/audit';
       const tenant = root + '/:orgId';
+      const parking = tenant + '/facilities/:facilityId';
+      const batch = {
+        zone: 'General',
+        prefix: 'A-',
+        from: 1,
+        count: 2,
+        vehicleType: 'car',
+      };
+      const rate = {
+        vehicleType: 'car',
+        freeMinutes: 0,
+        fractionMinutes: 15,
+        fractionCents: '125',
+        hourCents: '450',
+        dayCents: '1500',
+      };
+      const entry = { plate: 'ab-123', vehicleType: 'car' };
       const cases = [
+        { method: 'GET', url: parking + '/spaces' },
+        { method: 'POST', url: parking + '/spaces', body: batch },
+        {
+          method: 'PATCH',
+          url: parking + '/spaces/:spaceId',
+          body: { status: 'active' },
+        },
+        { method: 'GET', url: parking + '/tariffs' },
+        { method: 'POST', url: parking + '/tariffs', body: rate },
+        { method: 'GET', url: parking + '/sessions' },
+        { method: 'POST', url: parking + '/sessions', body: entry },
+        {
+          method: 'POST',
+          url: parking + '/sessions/:sessionId/exit',
+          body: {},
+        },
+
         { method: 'GET', url: '/v1/me' },
         { method: 'POST', url: root, body: first },
         { method: 'GET', url: tenant + '/facilities' },
@@ -151,7 +185,9 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
  (select count(*) from organizations where id in (${id},${other.id})) orgs,
  (select count(*) from idempotency_keys where user_id in (${a.id},${b.id})) keys`;
       for (const c of matrix) {
-        const url = c.url.replace(':orgId', id);
+        const url = c.url
+          .replace(':orgId', id)
+          .replace(/:(facility|space|session)Id/g, () => crypto.randomUUID());
         const before = await counts();
         const inject = (token?: string) =>
           app.inject({
@@ -276,6 +312,110 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         );
         if (role === 'operator') await call(member.token, audit, 403);
       }
+
+      const site = path + '/' + created.id;
+      const spaces = site + '/spaces',
+        tariffs = site + '/tariffs',
+        sessions = site + '/sessions';
+      await call(b.token, foreign + '/' + created.id + '/spaces', 404);
+      expect((await call(a.token, sessions, 409, entry)).error.code).toBe(
+        'missing_tariff',
+      );
+      const [spot] = await call(a.token, spaces, 201, batch);
+      await call(a.token, spaces, 409, { ...batch, from: 0 });
+      expect(await call(a.token, spaces, 200)).toHaveLength(2);
+      const original = await call(a.token, tariffs, 201, rate);
+      async function race(first: object, second: object, reason: string) {
+        const replies = await Promise.all(
+          [first, second].map((payload) =>
+            app.inject({
+              method: 'POST',
+              url: sessions,
+              payload,
+              headers: {
+                authorization: 'Bearer ' + member.token,
+                'idempotency-key': crypto.randomUUID(),
+              },
+            }),
+          ),
+        );
+        expect(replies.map((r) => r.statusCode).sort()).toEqual([201, 409]);
+        expect(
+          replies.find((r) => r.statusCode === 409)!.json().error.code,
+        ).toBe(reason);
+        return replies.find((r) => r.statusCode === 201)!.json();
+      }
+      const opened = await race(
+        entry,
+        { ...entry, plate: 'AB 123' },
+        'plate_inside',
+      );
+      const assigned = await race(
+        { ...entry, plate: 'XYZ1', spaceId: spot.id },
+        { ...entry, plate: 'XYZ2', spaceId: spot.id },
+        'space_occupied',
+      );
+      const patch = async () =>
+        app.inject({
+          url: spaces + '/' + spot.id,
+          method: 'PATCH',
+          headers: {
+            authorization: 'Bearer ' + a.token,
+            'idempotency-key': crypto.randomUUID(),
+          },
+          payload: { status: 'out_of_service' },
+        });
+      expect((await patch()).statusCode).toBe(409);
+      expect(
+        (await call(a.token, sessions + '?status=open&plate=ab', 200)).map(
+          (r: { id: string }) => r.id,
+        ),
+      ).toEqual([opened.id]);
+      await sql`update parking_sessions set entered_at=now()-interval '2 minutes' where organization_id=${id} and id=${opened.id}`;
+      const newer = await Promise.all(
+        [1, 2].map(() =>
+          call(a.token, tariffs, 201, { ...rate, fractionCents: '300' }),
+        ),
+      );
+      expect(newer.map((r) => r.version).sort()).toEqual([2, 3]);
+      expect((await call(a.token, tariffs, 200))[0].version).toBe(3);
+      const exit = sessions + '/' + opened.id + '/exit',
+        exitKey = crypto.randomUUID();
+      const closed = await call(member.token, exit, 201, {}, exitKey);
+      expect(closed).toMatchObject({
+        status: 'closed',
+        plate: 'AB123',
+        tariffVersionId: original.id,
+        amountCents: '125',
+      });
+      expect(await call(member.token, exit, 201, {}, exitKey)).toEqual(closed);
+      await call(member.token, exit, 409, {});
+      expect(await call(a.token, sessions + '?status=closed', 200)).toEqual([
+        closed,
+      ]);
+      await call(a.token, sessions + '/' + assigned.id + '/exit', 201, {});
+      expect((await patch()).statusCode).toBe(201);
+      expect(
+        (await call(a.token, sessions, 409, { ...entry, spaceId: spot.id }))
+          .error.code,
+      ).toBe('space_unavailable');
+      for (const role of ['admin', 'operator', 'cashier', 'auditor']) {
+        await sql`update memberships set role_id=(select id from roles where organization_id=${id} and key=${role}) where organization_id=${id} and user_id=${member.id}`;
+        await call(member.token, sessions, 200);
+        await call(member.token, spaces, role === 'admin' ? 201 : 403, {
+          ...batch,
+          prefix: role,
+        });
+        await call(member.token, tariffs, role === 'admin' ? 201 : 403, rate);
+        await call(member.token, sessions, role === 'auditor' ? 403 : 201, {
+          ...entry,
+          plate: role,
+        });
+      }
+      expect(
+        (await emitted()).filter((e) => e.type === 'session.closed'),
+      ).toHaveLength(2);
+      expect(JSON.stringify(await emitted())).not.toContain('AB123');
     } finally {
       await app.close();
     }
@@ -289,6 +429,9 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
           } of await tx`select id from organizations where slug in ${tx(slugs)} and id in (select organization_id from audit_log where action='organization.created' and actor_user_id in ${tx(users)})`) {
             await tx`delete from outbox_events where organization_id=${id}`;
             await tx`delete from audit_log where organization_id=${id}`;
+            await tx`delete from parking_sessions where organization_id=${id}`;
+            await tx`delete from tariff_versions where organization_id=${id}`;
+            await tx`delete from spaces where organization_id=${id}`;
             await tx`delete from facilities where organization_id=${id}`;
             await tx`delete from memberships where organization_id=${id}`;
             await tx`delete from role_permissions where role_id in (select id from roles where organization_id=${id})`;

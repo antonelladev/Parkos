@@ -15,6 +15,7 @@
     "@types/node": "26.6.12"
   },
   "dependencies": {
+    "@parkos/domain": "workspace:*",
     "fastify": "5.12.10",
     "@parkos/contracts": "workspace:*",
     "@parkos/db": "workspace:*",

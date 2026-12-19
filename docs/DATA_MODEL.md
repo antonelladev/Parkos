@@ -45,3 +45,11 @@ La suite DB revierte cada escenario. API y E2E solo usan postgres local para la 
 La migración conserva los datos previos y solo emite altas nuevas. outbox_events pertenece a la organización y bloquea su borrado. processed_events hereda el tenant mediante event_id y se borra en cascada con el evento. Su clave primaria combina consumidor y evento. El índice parcial outbox_pending ordena pendientes por available_at. attempts es no negativo y last_error admite hasta 500 caracteres.
 
 Ambas tablas fuerzan RLS. authenticated solo puede solicitar la emisión mediante app.emit. parkos_worker cruza organizaciones para entregar eventos y solo puede leer ambas tablas, insertar recibos y actualizar attempts, last_error, available_at y processed_at de la cola. No hereda authenticated. El rol de migración con privilegios administrativos posee las funciones SECURITY DEFINER. [Entrega, límites y operación](EVENTS.md).
+
+## Plazas, tarifas y sesiones
+
+La migración 20261220000000 agrega spaces, tariff_versions y parking_sessions con RLS forzado. Las referencias incluyen organización, instalación y tipo. Los índices parciales reservan placa por instalación y plaza mientras la sesión está abierta. occupied indica asignación abierta, no lectura física. Las escrituras API toman un bloqueo asesor transaccional por instalación y la salida bloquea además la sesión. Solo se permite actualizar una sesión abierta para cerrarla.
+
+La versión fija moneda e importes bigint. El total usa numeric(30,0) para admitir múltiples días sin desbordar bigint. Se redondea al minuto superior y, superada la gratuidad, se cuenta desde la entrada. Cada 24 horas transcurridas cuesta un día. El resto suma horas completas y fracciones iniciadas con topes horario y diario.
+
+Los cinco roles leen sesiones con sessions.read y plazas y tarifas con facilities.read. Salvo auditor, todos reciben sessions.operate. Solo owner y admin reciben spaces.manage y tariffs.manage, también en organizaciones anteriores.

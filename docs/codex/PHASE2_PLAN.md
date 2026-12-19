@@ -1,6 +1,6 @@
 # Plan de Fase 2 — Operación diaria (MVP "Essential vivo")
 
-_Estado: **propuesta de Claude** (2026-12-19). Base: DISCOVERY §6 y D3. Cada tarea se expande a un paquete en `docs/codex/tasks/` antes de despacharla._
+_Estado: **reemplazado por 3 lotes**, aprobados por la propietaria el 2026-12-19. Ver "Siguiente tarea concreta" en `docs/STATUS.md` y `docs/codex/tasks/P2-L1.md`. La tabla queda como referencia de alcance._
 
 Objetivo de la fase: que un estacionamiento pueda operar un día completo en Parkos (configurar plazas y tarifas, registrar entradas y salidas, cobrar en efectivo o QR **simulado rotulado**, cerrar caja) y que el dueño lo vea en un mapa en vivo, todo en local con datos de prueba.
 

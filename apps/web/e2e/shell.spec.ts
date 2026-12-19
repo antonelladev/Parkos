@@ -132,7 +132,7 @@ test('Registro, instalaciones, aislamiento, operador y salida', async ({
     await menu.click();
     await expect(nav).toBeVisible();
     await expect(menu).toHaveAttribute('aria-expanded', 'true');
-    await nav.getByRole('link').focus();
+    await nav.getByRole('link', { name: 'Instalaciones' }).focus();
     await page.keyboard.press('Escape');
     await expect(nav).toBeHidden();
     await expect(menu).toBeFocused();
@@ -145,6 +145,39 @@ test('Registro, instalaciones, aislamiento, operador y salida', async ({
     ).toBeVisible();
     for (const value of ['La Paz, GMT-4', 'America/La_Paz', 'BOB'])
       await expect(page.locator('dd').filter({ hasText: value })).toBeVisible();
+
+    await nav.getByRole('link', { name: 'Plazas' }).click();
+    await page.getByLabel('Cantidad').fill('2');
+    await page.getByRole('button', { name: 'Crear plazas' }).click();
+    await expect(page.getByText('A-2 · Auto · Libre')).toBeVisible();
+    await audit();
+    await nav.getByRole('link', { name: 'Tarifas' }).click();
+    await page.getByLabel('Por fracción', { exact: true }).fill('1,25');
+    await page.getByLabel('Por hora').fill('4');
+    await page.getByLabel('Por día').fill('25');
+    await page.getByRole('button', { name: 'Guardar tarifa' }).click();
+    await expect(page.getByText(/Versión 1/)).toBeVisible();
+    await audit();
+    await nav.getByRole('link', { name: 'Consola' }).click();
+    await page.getByLabel('Placa', { exact: true }).fill('ab-123');
+    await page
+      .getByLabel('Plaza opcional')
+      .selectOption({ label: 'General · A-1' });
+    await page.getByRole('button', { name: 'Registrar entrada' }).click();
+    await expect(page.getByText('AB123', { exact: true })).toBeVisible();
+    await page.getByLabel('Buscar por placa').fill('ab');
+    await page.getByRole('button', { name: 'Buscar' }).click();
+    await expect(page).toHaveURL(/plate=ab/);
+    await expect(page.getByText('AB123', { exact: true })).toBeVisible();
+    await audit();
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByRole('button', { name: 'Registrar salida' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Total calculado BOB 1,25' }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('No hay vehículos para mostrar.'),
+    ).toBeVisible();
     await safe();
     await logout();
     await enter(b);
@@ -205,6 +238,9 @@ test('Registro, instalaciones, aislamiento, operador y salida', async ({
         } of await tx`select id from organizations where slug in ${tx(slugs)} and id in (select organization_id from audit_log where action='organization.created' and actor_user_id in (select id from auth.users where email in (${a},${b})))`) {
           await tx`delete from outbox_events where organization_id=${id}`;
           await tx`delete from audit_log where organization_id=${id}`;
+          await tx`delete from parking_sessions where organization_id=${id}`;
+          await tx`delete from tariff_versions where organization_id=${id}`;
+          await tx`delete from spaces where organization_id=${id}`;
           await tx`delete from facilities where organization_id=${id}`;
           await tx`delete from memberships where organization_id=${id}`;
           await tx`delete from role_permissions where role_id in (select id from roles where organization_id=${id})`;

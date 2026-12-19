@@ -12,7 +12,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "build": "turbo run build",
-    "test:boundaries": "node scripts/check-boundaries.js"
+    "test:boundaries": "node scripts/check-boundaries.js",
+    "check:contrast": "node packages/ui/contrast.mjs"
   },
   "devDependencies": {
     "turbo": "2.11.17",

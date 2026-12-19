@@ -1,4 +1,27 @@
-# HANDOFF — P1-07
+# HANDOFF — cierre de Fase 1 (Claude)
+
+2026-12-19 · Último traspaso de este hilo. Detalle de cada tarea en sus PR y en git.
+
+## Estado
+
+- `main`: P1-01 a P1-04, P1-09, P1-10.
+- Abiertos, a fusionar en orden: **#8** P1-05/06 (CI verde) y **#9** P1-07 (incluye este traspaso y `docs/codex/PHASE2_PLAN.md`).
+- La propietaria usa Parkos en su Mac (http://localhost:3000) con datos de prueba; no hacer `db:reset` sin avisar.
+
+## Cómo se trabaja
+
+- Claude escribe el paquete en `docs/codex/tasks/`; la sesión Remote Control de la Mac ejecuta `codex exec`, verifica (base real, integración, E2E), hace commit y push; Claude revisa, corrige lo trivial y abre el PR; la propietaria fusiona.
+- La Mac no tiene `gh`: los artefactos de CI se bajan desde el navegador. Docker Desktop con ~5 GB de imágenes de Supabase; restos de PostgreSQL 18 en `/Library/PostgreSQL/18` (no tocar).
+
+## Decisiones vigentes
+
+D1 Parkos · D2 TypeScript · D3 "Essential vivo" · D5 repo privado · D7 dirección visual azul aprobada (video en `parkos-media/` de los archivos del proyecto; pedir versión sin emblema antes de publicar). Pendientes: D4 hosting, D8 entrevistas, aprobación del plan de Fase 2.
+
+## Riesgos abiertos
+
+Ver `docs/STATUS.md`. Antes de publicar: límite de peticiones, CSP, contraseñas de `parkos_api`/`parkos_worker` en producción, E2E intermitente en CI (mitigado, causa sin demostrar).
+
+## Traspaso técnico de P1-07 (Codex)
 
 Rama `codex/P1-07-outbox` hacia main. Migración 20261219030000 en una transacción sin reconstrucción histórica. Las altas de organización e instalación emiten junto con la auditoría. El rol parkos_worker recibe su contraseña en setup:local. El worker se arranca aparte con pnpm worker. [Operación y garantías](EVENTS.md) y [modelo](DATA_MODEL.md).
 

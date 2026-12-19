@@ -3,7 +3,7 @@
 _2026-12-19 07:00 UTC (03:00 La Paz) · De: Claude (sesión cloud) · Para: la propietaria / cualquier agente_
 
 ## Resumen
-Fase 0 lista para revisión. Todo vive en `/mnt/project-files/parkos-repo/` (carpeta persistente del proyecto Claude) con commits locales en `main`. No hay remoto en GitHub, ni código, ni despliegues, ni gastos. Codex no ha ejecutado nada.
+Fase 0 lista para revisión. Todo vive en `/mnt/project-files/parkos-repo/` (carpeta persistente del proyecto Claude) con commits locales en `main`. No hay remoto en GitHub, ni código, ni despliegues, ni gastos. Codex verificado con una prueba de solo lectura; aún no implementó nada.
 
 ## Qué leer
 1. `docs/discovery/DISCOVERY.md` §0 (resumen) y §12 (decisiones D1–D8).
@@ -21,6 +21,6 @@ Ninguno. No se abrió Remote Control ni se accedió a carpetas.
 
 ## Cómo retomar (en orden)
 1. ✅ Repo `antonelladev/parkos` creado; documentos de Fase 0 en la rama `docs/phase-0` con PR hacia `main`.
-2. Verificar Codex en la Mac (requiere aprobar Remote Control): `codex --version`, `codex login status`; registrar `codex mcp-server` como MCP o usar el flujo por issues de GitHub. Primera tarea de prueba: P1-01 en modo `read-only` (que Codex revise el plan sin escribir).
+2. ✅ Codex verificado en la Mac (ver STATUS). Para despachar: sesión Remote Control en la Mac → `codex exec` (o el MCP `codex` del puente) dentro de `~/Documents/Claude Antonella Dev/parkos`, `--sandbox workspace-write` solo para tareas aprobadas.
 3. Con D1/D7 decididas: prototipos de landing, consola y mapa.
 4. Con D2/D3 decididas: PRD, DATA_MODEL, SECURITY (threat model), TEST_PLAN; luego despachar P1-01.

@@ -18,10 +18,13 @@ _Última actualización: 2026-12-19 07:00 UTC (03:00 La Paz) · por Claude_
 - Verificación de Codex Dispatch (ver resultado abajo).
 - Investigación inicial: pagos en Bolivia (QR interoperable, OpenBCB, dLocal, EBANX/PagosNet, Libélula), facturación SIN/SFV, estado de la ley de datos personales, competidores, conflicto de nombre "Parkos", costos de Supabase.
 
-## Resultado de la verificación de Codex Dispatch
-- La skill `codex-dispatch` está instalada, pero **el servidor MCP de Codex no está conectado** en la sesión cloud ni figura entre los MCP locales de la Mac. Resultado: **no funcional todavía**.
-- En la Mac existe `~/.codex` → Codex probablemente está instalado y con sesión iniciada (no verificado).
-- Para activarlo hace falta, con aprobación de la propietaria: (a) sesión Remote Control en la Mac, o (b) registrar `codex mcp-server` como MCP en Claude. Alternativa ya documentada: issues de GitHub + Codex cloud/app con PRs.
+## Resultado de la verificación de Codex (2026-12-19, en la Mac, verificado)
+- `codex-cli 0.179.0` en `~/.npm-global/bin/codex`; sesión iniciada con la cuenta de ChatGPT (consume la cuota del plan, no API key).
+- MCP en Claude Code de la Mac: `codex` vía `~/.claude/mcp/codex-bridge.mjs` — conectado. (`codex mcp-server` ya no existe desde la versión 0.154; el puente lo reemplaza.)
+- Prueba: `codex exec --sandbox read-only` sobre este repo (rama `docs/phase-0`) → exit 0, respuesta correcta, `git status` limpio.
+- Clon de trabajo en la Mac: `~/Documents/Claude Antonella Dev/parkos`.
+- **Ruta de despacho:** Claude abre una sesión Remote Control en la Mac (requiere el permiso de la propietaria en la app) y ejecuta Codex ahí. La sesión cloud de Claude no tiene acceso directo al MCP de Codex.
+- Nota: Codex envía a OpenAI los archivos que lee. No poner secretos ni datos personales reales en el repo.
 
 ## Completado en esta sesión (además de lo anterior)
 - `docs/discovery/DISCOVERY.md`: verificación de herramientas, competidores, pagos/facturación/datos en Bolivia, auditoría crítica (12 requisitos faltantes), matriz de 20 riesgos, alcance MVP y versiones, arquitectura, modelo comercial, costos, dirección visual, criterios de aceptación y 8 decisiones.
@@ -39,7 +42,6 @@ _Última actualización: 2026-12-19 07:00 UTC (03:00 La Paz) · por Claude_
 - D5 Repo: **antonelladev/parkos** creado por la propietaria (privado).
 
 ## Bloqueos que requieren a la propietaria (para las 9:00 La Paz)
-2. Aprobar la prueba real de Codex (Remote Control en la Mac o MCP de Codex).
 3. Decisiones pendientes: D3 alcance del MVP, D4 hosting, D7 dirección visual, D8 entrevistas.
 
 ## Nombre del producto

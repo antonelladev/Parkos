@@ -6,7 +6,7 @@ Lee primero: `docs/STATUS.md`, `docs/HANDOFF.md` y el paquete de tarea que recib
 Eres el implementador principal: código, migraciones, pruebas, correcciones, refactorización y documentación técnica del código. Claude actúa como arquitecto y revisor independiente; sus paquetes de tarea son el contrato. Si un paquete es ambiguo o contradice este archivo, **detente y pregunta** (comentario en el issue/PR) en lugar de suponer.
 
 ## Estado del stack
-Fase 0 (descubrimiento). **El stack aún no está aprobado.** No crees estructura de aplicación, dependencias ni migraciones hasta que `docs/STATUS.md` indique "Fase 1 aprobada" y exista un ADR aceptado. La propuesta vigente está en `docs/adr/`.
+Stack **aprobado**: TypeScript de punta a punta (ADR-0002, Aceptada). Seguimos en Fase 0: no crees estructura de aplicación, dependencias ni migraciones hasta que `docs/STATUS.md` indique "Fase 1 aprobada" (falta aprobar el alcance del MVP, D3). Solo ejecuta paquetes de tarea que Claude te envíe explícitamente.
 
 ## Reglas de trabajo
 - Una tarea = una rama `codex/<issue>-<slug>` = un PR. No trabajes en `main`.

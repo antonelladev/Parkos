@@ -1,55 +1,57 @@
-# STATUS — PARKOS
+# STATUS — Parkos
 
-_Última actualización: 2026-12-19 07:00 UTC (03:00 La Paz) · por Claude_
+_Última actualización: 2026-12-19 16:20 UTC (12:20 La Paz) · por Claude_
 
 ## Fase actual
-**Fase 1 aprobada — Fundamentos.** Primera tarea despachada a Codex: P1-01 (monorepo base, `docs/codex/tasks/P1-01.md`). P1-09/P1-10 esperan la dirección visual (D7). Sin despliegues ni gastos.
+
+**Fase 1 — Fundamentos (en curso).** P1-01 terminada y fusionada en `main` (PR #2). Siguiente: P1-02 (CI). P1-09/P1-10 esperan la aprobación de la dirección visual (D7). Sin despliegues ni gastos.
 
 ## Dónde vive el trabajo
-| Qué | Dónde | Estado |
-|---|---|---|
-| Borrador del repositorio | Carpeta del proyecto Claude: `/mnt/project-files/parkos-repo/` (persistente, no depende de la Mac) | En curso |
-| Repositorio GitHub `antonelladev/parkos` | https://github.com/antonelladev/parkos | Creado; documentos de Fase 0 en PR |
-| Mac de la propietaria | Solo se consultó información del dispositivo (lectura). Ningún proceso corre ahí | Seguro para apagar |
 
-## Completado
-- PROJECT_CONTEXT.md copiado a la raíz del borrador.
-- CLAUDE.md y AGENTS.md creados.
-- Verificación de Codex Dispatch (ver resultado abajo).
-- Investigación inicial: pagos en Bolivia (QR interoperable, OpenBCB, dLocal, EBANX/PagosNet, Libélula), facturación SIN/SFV, estado de la ley de datos personales, competidores, conflicto de nombre "Parkos", costos de Supabase.
-
-## Resultado de la verificación de Codex (2026-12-19, en la Mac, verificado)
-- `codex-cli 0.179.0` en `~/.npm-global/bin/codex`; sesión iniciada con la cuenta de ChatGPT (consume la cuota del plan, no API key).
-- MCP en Claude Code de la Mac: `codex` vía `~/.claude/mcp/codex-bridge.mjs` — conectado. (`codex mcp-server` ya no existe desde la versión 0.154; el puente lo reemplaza.)
-- Prueba: `codex exec --sandbox read-only` sobre este repo (rama `docs/phase-0`) → exit 0, respuesta correcta, `git status` limpio.
-- Clon de trabajo en la Mac: `~/Documents/Claude Antonella Dev/parkos`.
-- **Ruta de despacho:** Claude abre una sesión Remote Control en la Mac (requiere el permiso de la propietaria en la app) y ejecuta Codex ahí. La sesión cloud de Claude no tiene acceso directo al MCP de Codex.
-- Nota: Codex envía a OpenAI los archivos que lee. No poner secretos ni datos personales reales en el repo.
-
-## Completado en esta sesión (además de lo anterior)
-- `docs/discovery/DISCOVERY.md`: verificación de herramientas, competidores, pagos/facturación/datos en Bolivia, auditoría crítica (12 requisitos faltantes), matriz de 20 riesgos, alcance MVP y versiones, arquitectura, modelo comercial, costos, dirección visual, criterios de aceptación y 8 decisiones.
-- ADRs propuestos 0001–0004 (monolito modular, stack, modelo de dominio, hosting).
-- `docs/codex/TASK_TEMPLATE.md` y `docs/codex/PHASE1_PLAN.md` (10 paquetes, **no despachar** hasta aprobar D2/D3/D5).
-- README y .gitignore. Commits locales `db267a4` y `1b5d45f` en `main` del borrador (sin remoto).
-
-## Pospuesto a propósito
-- Prototipos visuales de 3 pantallas: esperan el nombre (D1) y el concepto visual (D7) para no rehacer trabajo.
-- `docs/PRD.md`, `DATA_MODEL.md`, `SECURITY.md` (threat model), `TEST_PLAN.md`: se redactan tras aprobar el alcance (D3).
+| Qué                            | Dónde                                                                                                                  |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Repositorio (fuente de verdad) | https://github.com/antonelladev/parkos — rama `main`                                                                   |
+| Clon de trabajo de Codex       | Mac de la propietaria: `~/Documents/Claude Antonella Dev/parkos` (pnpm vía Corepack en `.corepack/`, ignorado por git) |
+| Prototipo visual (D7)          | Artefacto "Parkos — dirección visual": landing, consola del operador, mapa en vivo                                     |
+| Borrador antiguo               | `/mnt/project-files/parkos-repo/` (obsoleto; usar GitHub)                                                              |
 
 ## Decisiones tomadas
-- D1 Nombre: **Parkos** (decisión de la propietaria, riesgo de marca aceptado).
-- D2 Stack: **TypeScript de punta a punta** (ADR-0002 aceptado, 2026-12-19 15:46 UTC).
-- D3 Alcance del MVP: **"Essential vivo"** — operación diaria + mapa en vivo, editor v1 y simulador (DISCOVERY §6). Decidido 2026-12-19 15:58 UTC.
-- D5 Repo: **antonelladev/parkos** creado por la propietaria (privado).
 
-## Bloqueos que requieren a la propietaria (para las 9:00 La Paz)
-3. Decisiones pendientes: D4 hosting, D7 dirección visual, D8 entrevistas.
+- D1 Nombre: **Parkos** (riesgo de marca con parkos.com aceptado; revisar SENAPI y dominio antes del lanzamiento comercial).
+- D2 Stack: **TypeScript de punta a punta** (ADR-0002, Aceptada).
+- D3 Alcance del MVP: **"Essential vivo"** — operación diaria + mapa en vivo, editor v1 y simulador (DISCOVERY §6).
+- D5 Repo: `antonelladev/parkos` (privado).
+- pnpm se usa solo dentro del proyecto vía Corepack (sin instalación global en la Mac).
 
-## Nombre del producto
-**Decidido por la propietaria (2026-12-19): Parkos.** Riesgo conocido y aceptado: parkos.com es una marca activa de reservas de estacionamiento en aeropuertos (Europa/Australia). Mitigación pendiente: revisar disponibilidad en SENAPI (Bolivia) y dominio antes de lanzar comercialmente; el producto se presenta como "Parkos" con identidad visual propia.
+## Decisiones pendientes (propietaria)
+
+- D4 Hosting de la demo · D7 Dirección visual (prototipo enviado) · D8 Entrevistas con operadores.
+
+## Completado
+
+| Tarea                                                                           | PR  | Verificación                                                                                                  |
+| ------------------------------------------------------------------------------- | --- | ------------------------------------------------------------------------------------------------------------- |
+| Fase 0: contexto, CLAUDE/AGENTS, DISCOVERY, ADR 0001–0004, plan de Codex        | #1  | Revisión documental                                                                                           |
+| P1-01 Monorepo base (Next.js 16.5, Fastify 5.12, Turborepo, pnpm 12.30, TS 7.1) | #2  | Local, Node 24.18: install, lint 7/7, typecheck 6/6, test 2/2, build 6/6, `test:boundaries` OK, `/health` 200 |
+
+## Codex
+
+- `codex-cli 0.179.0` en la Mac, sesión con ChatGPT (cuota del plan). MCP `codex` vía `~/.claude/mcp/codex-bridge.mjs` conectado.
+- Despacho: Claude abre Remote Control en la Mac (permiso de la propietaria) y ejecuta `codex exec` en el clon. Codex no puede escribir en `.git`: la sesión de la Mac hace los commits y el push; Claude abre el PR y revisa.
+- Codex envía a OpenAI los archivos que lee: nada de secretos ni datos personales reales en el repo.
+
+## Deuda técnica conocida (para P1-02)
+
+1. `.nvmrc` = Node 26.15.1 pero solo se verificó con 24.18.0; falta `engines`.
+2. `packages/config` usa TypeScript 6.0.3 por typescript-eslint; la raíz usa 7.1.2.
+3. `typecheck`/`test` de Turbo sin `dependsOn: ["^build"]`.
+4. `apps/api` compila `*.test.ts` a `dist/`.
+5. `prettier --check .` falla en 13 Markdown.
 
 ## Pruebas ejecutadas
-Ninguna (no existe código).
+
+Ver tabla "Completado". No hay CI todavía.
 
 ## Siguiente tarea concreta
-Esperar decisiones D1–D8 de la propietaria. Luego: subir el borrador al repo, verificar Codex en la Mac, prototipar 3 pantallas y redactar PRD + modelo de datos + threat model.
+
+P1-02 — CI en GitHub Actions + resolver la deuda 1–5 (`docs/codex/tasks/P1-02.md`).

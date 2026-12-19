@@ -4,6 +4,7 @@
 - Fecha: 2026-12-19
 
 ## Decisiones
+
 1. **Agregados separados** con máquina de estados propia: `ParkingSession`, `Ticket` (credencial), `Reservation`, `SpaceAssignment`, `OccupancyObservation` (append-only), `SpaceOperationalState`, `PaymentIntent`, `AccessDecision`.
 2. **Ocupación = proyección** de observaciones con `source`, `confidence`, `observed_at`, `expires_at`. Sin evidencia vigente → `unknown`. Cerrar una sesión nunca marca una plaza como libre.
 3. **Doble asignación imposible en la DB**: `EXCLUDE USING gist (space_id WITH =, tstzrange(starts_at, ends_at) WITH &&)` (extensión `btree_gist`), además de transacción.

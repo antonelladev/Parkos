@@ -7,3 +7,6 @@ dist/
 .next/
 .turbo/
 coverage/
+
+# Herramientas locales (Corepack, pnpm y cachés)
+.corepack/

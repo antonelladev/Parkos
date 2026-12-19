@@ -1,36 +1,31 @@
-# HANDOFF — P1-03
+# HANDOFF — P1-09
 
-Rama `codex/P1-03-db` hacia main. La migración incorpora seis tablas, privilegios mínimos, RLS forzada, funciones y alta atómica. El seed carga cinco permisos. [Modelo y decisiones](DATA_MODEL.md). El rol admin gestiona a terceros sin modificar su propia membresía ni asignar o alterar owner. Roles y permisos quedan cerrados a escritura directa.
+2026-12-19 · codex/P1-09-ui → main · evidencia local
 
-Supabase CLI 3.7.0 genera JSONC. Se ejecutó init en temporal y config convert --to toml, conservando los valores de base y seed y ajustando project_id a parkos. config validate confirmó valid y complete sin errores ni advertencias. No hubo que aprobar scripts. Drizzle ORM 0.45.4, postgres 3.4.7 y Vitest 5.1.2.
+## Implementación y simulación
 
-## Verificación local
+Tokens, CSS generado, nueve componentes, fuentes locales, portada y catálogo con ambos temas. El catálogo etiqueta los datos simulados. Las acciones solo modifican estado local. Ver [sistema visual](DESIGN_SYSTEM.md).
 
-Node 24.18.0 y pnpm 12.30.1. La versión local de Node produce una advertencia por engines. CI usa Node 26.15.1. Instalación offline con lockfile congelado correcta.
+Ejecutar `pnpm --filter @parkos/web dev` y abrir http://localhost:3000/design. HTTP 200, noindex y ambos data-theme comprobados. Next transpila directamente las fuentes de @parkos/ui mediante next.config.ts. No depende de dist. Se desactivó la generación automática de AGENTS.md de Next para respetar la lista cerrada. Turbopack dev falló solo dentro del sandbox de Codex. El operador comprobó fuera de él que `next dev` funciona y recarga los cambios de packages/ui, por lo que se conserva el comando estándar.
 
-Los cinco comandos terminaron con código 0.
+Tras la revisión visual, el operador cambió el estado inactivo de tachado a opacidad del 50 % y añadió contorno a Badge y Alert, que en el tema claro no se distinguían de la tarjeta.
 
-| Comando           | Resultado                                                |
-| ----------------- | -------------------------------------------------------- |
-| pnpm format:check | All matched files use Prettier code style!               |
-| pnpm lint         | 7 successful, 7 total                                    |
-| pnpm typecheck    | 6 successful, 6 total                                    |
-| pnpm test         | 2 successful, 2 total. Una prueba de domain y una de API |
-| pnpm build        | 6 successful, 6 total                                    |
+## Evidencia local
 
-## Verificación con base real
+| Comando              | Resultado                                                         |
+| -------------------- | ----------------------------------------------------------------- |
+| pnpm format:check    | All matched files use Prettier code style!                        |
+| pnpm lint            | 7 successful, 7 total                                             |
+| pnpm typecheck       | 7 successful, 7 total                                             |
+| pnpm test            | 4 successful, 4 total. UI 2/2, dominio 1/1, API 1/1               |
+| pnpm build           | 6 successful, 6 total. / y /design estáticas                      |
+| pnpm test:boundaries | Salida 0. Dos errores no-restricted-imports esperados en la sonda |
+| pnpm check:contrast  | dark 45 pares OK · light 45 pares OK                              |
 
-Ejecutada por el operador en Docker Desktop 29.9.3 (Node 24.18.0).
+CSS compilado verificado para bg-surface, text-muted, border-border-strong, rayado, primary-hover, foco de 2 px, alturas de 44 y 52 px y movimiento reducido. axe-core en jsdom no reportó violaciones en la muestra de estados. El contraste se calculó por separado sobre tokens. Se añadió el comando al flujo de CI.
 
-| Comando               | Resultado                                                  |
-| --------------------- | ---------------------------------------------------------- |
-| pnpm db:start         | Código 0. PostgreSQL 17.12.0.009 y Auth v2.199.0 en marcha |
-| pnpm db:reset         | Código 0. Migración y seed aplicados desde cero            |
-| pnpm test:integration | 3 de 3 pruebas, en dos ejecuciones consecutivas            |
-| pnpm test:boundaries  | Código 0. ESLint rechaza la importación prohibida          |
+## Riesgos y pendientes
 
-El propietario de las tablas es postgres, con BYPASSRLS. Una comprobación adicional confirmó que authenticated no puede truncar ni cambiar la organización de una instalación, que un admin no altera al owner y que anon y service_role no ejecutan funciones de app. Se añadió supabase/.gitignore para los archivos temporales del CLI.
+Node local 24.18.0 con aviso de motor frente a 26.x declarado, pnpm 12.30.1. El operador repitió los siete comandos en una copia limpia y revisó capturas a 1440 y 390 px, sin desbordes, errores de consola ni recursos externos. El contraste se calcula sobre pares declarados a mano en contrast.mjs y hay que ampliarlos al añadir estilos. Los controles inactivos quedan fuera de ese cálculo, como permite WCAG. Pendientes verificación en Node 26 y Actions.
 
-## Pendientes
-
-Falta la ejecución de Actions, que valida Node 26.15.1. La base local publica el puerto 54322 en todas las interfaces con la contraseña estándar de desarrollo, por lo que no debe contener datos reales. La identidad se simula con claims y roles PostgreSQL. El login corresponde a P1-04.
+Anterior: P1-03 (base de datos y RLS) fusionada en el PR #4; su traspaso está en el historial de git.

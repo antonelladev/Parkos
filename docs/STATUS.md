@@ -1,10 +1,10 @@
 # STATUS — Parkos
 
-_Última actualización: 2026-12-19 16:35 UTC (12:35 La Paz) · por Claude_
+_Última actualización: 2026-12-19 16:45 UTC (12:45 La Paz) · por Claude_
 
 ## Fase actual
 
-**Fase 1 — Fundamentos (en curso).** P1-01 (PR #2) y P1-02 (PR #3, CI verde con Node 26 en 31 s) fusionadas. Siguiente: P1-03 (base de datos y RLS). P1-09/P1-10 esperan la aprobación de la dirección visual (D7). Sin despliegues ni gastos.
+**Fase 1 — Fundamentos (en curso).** P1-01 (PR #2) y P1-02 (PR #3, CI verde con Node 26 en 31 s) fusionadas. Siguiente: P1-03 (base de datos y RLS). Dirección visual (D7) aprobada. Sin despliegues ni gastos.
 
 ## Dónde vive el trabajo
 
@@ -25,7 +25,8 @@ _Última actualización: 2026-12-19 16:35 UTC (12:35 La Paz) · por Claude_
 
 ## Decisiones pendientes (propietaria)
 
-- D4 Hosting de la demo · D7 Dirección visual (v2 azul con portada animada enviada; video de fondo lo produce la propietaria) · D8 Entrevistas con operadores.
+- D4 Hosting de la demo · D8 Entrevistas con operadores.
+- D7 Dirección visual: **aprobada** el 2026-12-19 ("me gusta. continúa"). Video de portada optimizado en los archivos del proyecto (`parkos-media/`). Pendiente menor: el video muestra el emblema de Mercedes; pedir una versión sin marcas antes de usarlo en producción.
 
 ## Completado
 
@@ -55,4 +56,4 @@ Ver tabla "Completado". No hay CI todavía.
 
 ## Siguiente tarea concreta
 
-P1-03 — base de datos local, organizaciones y RLS (`docs/codex/tasks/P1-03.md`). Requiere que la propietaria abra Docker y apruebe descargar las imágenes de Supabase.
+P1-03 — base de datos local, organizaciones y RLS (`docs/codex/tasks/P1-03.md`): en curso en la Mac (Docker y descarga de Supabase aprobados el 2026-12-19). Después: P1-09 (`docs/codex/tasks/P1-09.md`, tokens y componentes), luego P1-04.

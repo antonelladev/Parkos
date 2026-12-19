@@ -265,7 +265,7 @@ Detalle por historia en `docs/PRD.md` (pendiente de aprobación del alcance).
 | D4  | Hosting de la demo   | Cloudflare (web) + API en plataforma gratuita; Supabase Free con monitor; $25/mes solo si quieres demo siempre activa                       |
 | D5  | Repositorio          | ✅ **Creado:** `antonelladev/parkos`; hacerlo público al tener la demo                                                                      |
 | D6  | Codex                | Activar Codex en tu Mac (Remote Control) o usar Codex cloud con issues de GitHub                                                            |
-| D7  | Dirección visual     | Aprobar el concepto "Señalética de precisión" para prototipar 3 pantallas                                                                   |
+| D7  | Dirección visual     | **Decidido (2026-12-19):** "Señalética de precisión" en azul, portada con video                                                             |
 | D8  | Validación comercial | ¿Puedes conseguir 3–5 entrevistas con operadores?                                                                                           |
 
 ---

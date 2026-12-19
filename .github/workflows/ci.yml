@@ -32,6 +32,7 @@ jobs:
           key: pnpm-12.30.1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
+      - run: pnpm check:contrast
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test

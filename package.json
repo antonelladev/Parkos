@@ -13,6 +13,7 @@
     "test": "turbo run test",
     "build": "turbo run build",
     "test:boundaries": "node scripts/check-boundaries.js",
+    "check:contrast": "node packages/ui/contrast.mjs",
     "db:start": "supabase start -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
     "db:stop": "supabase stop --project-id parkos",
     "db:reset": "supabase db reset",

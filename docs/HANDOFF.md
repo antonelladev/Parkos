@@ -1,36 +1,38 @@
-# HANDOFF — P1-03
+# HANDOFF — P1-04
 
-Rama `codex/P1-03-db` hacia main. La migración incorpora seis tablas, privilegios mínimos, RLS forzada, funciones y alta atómica. El seed carga cinco permisos. [Modelo y decisiones](DATA_MODEL.md). El rol admin gestiona a terceros sin modificar su propia membresía ni asignar o alterar owner. Roles y permisos quedan cerrados a escritura directa.
+Rama `codex/P1-04-auth` hacia main. El API verifica JWT, resuelve membresía y permisos con RLS y expone cuatro rutas con contratos Zod. [Rutas y ejemplos curl](API.md). La migración nueva crea parkos_api sin contraseña. El script de desarrollo la asigna solo en PostgreSQL local. Kong y Auth quedan incluidos en db:start.
 
-Supabase CLI 3.7.0 genera JSONC. Se ejecutó init en temporal y config convert --to toml, conservando los valores de base y seed y ajustando project_id a parkos. config validate confirmó valid y complete sin errores ni advertencias. No hubo que aprobar scripts. Drizzle ORM 0.45.4, postgres 3.4.7 y Vitest 5.1.2.
+Fastify 5.12.10, jose 6.2.2, Zod 4.3.6, postgres 3.4.7, Vitest 5.1.2 y Supabase CLI 3.7.0. Solo ES256 y RS256 por JWKS. HTTPS obligatorio en producción. Las salidas conservan las cadenas almacenadas y los 5xx registran nombre y código seguros cuando están disponibles. db:start ejecuta migration up antes de setup:local. La CLI apunta a local por defecto.
 
 ## Verificación local
 
-Node 24.18.0 y pnpm 12.30.1. La versión local de Node produce una advertencia por engines. CI usa Node 26.15.1. Instalación offline con lockfile congelado correcta.
+Node 24.18.0 y pnpm 12.30.1. Advertencia de engines por Node 26.x. Los seis comandos terminaron con código 0.
 
-Los cinco comandos terminaron con código 0.
+| Comando              | Resultado                                                              |
+| -------------------- | ---------------------------------------------------------------------- |
+| pnpm format:check    | All matched files use Prettier code style!                             |
+| pnpm lint            | 7 successful, 7 total                                                  |
+| pnpm typecheck       | 8 successful, 8 total, incluida la compilación de tipos de integración |
+| pnpm test            | 4 successful, 4 total. Diez pruebas del API y una de domain            |
+| pnpm build           | 6 successful, 6 total                                                  |
+| pnpm test:boundaries | ESLint rechazó la importación prohibida como se esperaba               |
 
-| Comando           | Resultado                                                |
-| ----------------- | -------------------------------------------------------- |
-| pnpm format:check | All matched files use Prettier code style!               |
-| pnpm lint         | 7 successful, 7 total                                    |
-| pnpm typecheck    | 6 successful, 6 total                                    |
-| pnpm test         | 2 successful, 2 total. Una prueba de domain y una de API |
-| pnpm build        | 6 successful, 6 total                                    |
+Las unitarias usan JWKS en memoria y no requieren Supabase.
 
 ## Verificación con base real
 
-Ejecutada por el operador en Docker Desktop 29.9.3 (Node 24.18.0).
+Ejecutada por el operador tras las correcciones, en Docker Desktop 29.9.3 con Node 24.18.0.
 
-| Comando               | Resultado                                                  |
-| --------------------- | ---------------------------------------------------------- |
-| pnpm db:start         | Código 0. PostgreSQL 17.12.0.009 y Auth v2.199.0 en marcha |
-| pnpm db:reset         | Código 0. Migración y seed aplicados desde cero            |
-| pnpm test:integration | 3 de 3 pruebas, en dos ejecuciones consecutivas            |
-| pnpm test:boundaries  | Código 0. ESLint rechaza la importación prohibida          |
-
-El propietario de las tablas es postgres, con BYPASSRLS. Una comprobación adicional confirmó que authenticated no puede truncar ni cambiar la organización de una instalación, que un admin no altera al owner y que anon y service_role no ejecutan funciones de app. Se añadió supabase/.gitignore para los archivos temporales del CLI.
+| Comprobación                       | Resultado                                                                  |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| pnpm db:start con volumen de P1-03 | Código 0. Aplica la migración nueva y conserva los datos                   |
+| pnpm db:start con volumen nuevo    | Código 0                                                                   |
+| pnpm db:reset                      | Código 0, dos veces                                                        |
+| pnpm test:integration              | 5 de 5 pruebas, en ejecuciones consecutivas                                |
+| curl contra node dist/server.js    | 401, 404, 403, 201, 409 y 400 esperados. 60 peticiones mezcladas sin fugas |
+| Firma del Auth local               | ES256. JWKS con una clave EC P-256 y kid                                   |
+| Rol parkos_api                     | Sin superusuario, BYPASSRLS, CREATEDB, CREATEROLE ni INHERIT               |
 
 ## Pendientes
 
-Falta la ejecución de Actions, que valida Node 26.15.1. La base local publica el puerto 54322 en todas las interfaces con la contraseña estándar de desarrollo, por lo que no debe contener datos reales. La identidad se simula con claims y roles PostgreSQL. El login corresponde a P1-04.
+Falta la ejecución de Actions, que valida Node 26.15.1. La contraseña de desarrollo es pública y la base local publica su puerto en todas las interfaces. Usar solo datos de prueba.

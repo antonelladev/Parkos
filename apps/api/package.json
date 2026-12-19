@@ -4,16 +4,21 @@
   "type": "module",
   "scripts": {
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit -p tsconfig.check.json",
     "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
     "test": "vitest run src",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "test:integration": "vitest run integration"
   },
   "devDependencies": {
     "vitest": "5.1.2",
     "@types/node": "26.6.12"
   },
   "dependencies": {
-    "fastify": "5.12.10"
+    "fastify": "5.12.10",
+    "@parkos/contracts": "workspace:*",
+    "@parkos/db": "workspace:*",
+    "jose": "6.2.2",
+    "zod": "4.3.6"
   }
 }

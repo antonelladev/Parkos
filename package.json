@@ -13,9 +13,9 @@
     "test": "turbo run test",
     "build": "turbo run build",
     "test:boundaries": "node scripts/check-boundaries.js",
-    "db:start": "supabase start -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
+    "db:start": "supabase start -x realtime,storage-api,imgproxy,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null && supabase migration up && pnpm --filter @parkos/db setup:local",
     "db:stop": "supabase stop --project-id parkos",
-    "db:reset": "supabase db reset",
+    "db:reset": "supabase db reset && pnpm --filter @parkos/db setup:local",
     "test:integration": "turbo run test:integration"
   },
   "devDependencies": {

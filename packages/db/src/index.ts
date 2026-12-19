@@ -6,3 +6,20 @@ export function connect(url: string) {
   const client = postgres(url, { connect_timeout: 5 });
   return drizzle(client, { schema });
 }
+
+export { localUrls } from './local.js';
+export type Transaction = postgres.TransactionSql;
+export function userDatabase(url: string, max = 10) {
+  const client = postgres(url, { max, connect_timeout: 5, onnotice: () => {} });
+  function withUser<T>(
+    claims: { sub: string; role: 'authenticated' },
+    fn: (tx: Transaction) => Promise<T>,
+  ) {
+    return client.begin(async (tx) => {
+      await tx`set local role authenticated`;
+      await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: claims.sub, role: claims.role })}, true)`;
+      return fn(tx);
+    });
+  }
+  return { client, withUser };
+}

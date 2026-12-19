@@ -1,0 +1,65 @@
+# API de Parkos
+
+## Desarrollo local
+
+Desde la raíz, con el entorno Supabase local disponible, ejecuta lo siguiente. db:start aplica las migraciones pendientes al volumen local antes de configurar parkos_api y conserva los datos.
+
+```sh
+set -a
+. ./.env.example
+set +a
+pnpm db:start
+pnpm build
+pnpm --filter @parkos/api start
+```
+
+El servidor escucha en 127.0.0.1 y usa PORT. GET /health es público. CORS admite http://localhost:3000 en desarrollo. SIGTERM cierra Fastify y el pool.
+
+PARKOS_API_DB_PASSWORD configura el rol local al iniciar o reiniciar la base. Si la cambias, actualiza también DATABASE_URL con la contraseña codificada para URL. El script usa PARKOS_TEST_DATABASE_URL o postgres local en 54322 y solo admite loopback. En producción provisiona la contraseña por separado y usa el rol parkos_api. La migración lo crea sin contraseña.
+
+## Token local
+
+En otra terminal, sin trazado de shell, registra una cuenta temporal en el Auth local con confirmación de correo desactivada. Estos ejemplos requieren jq y el CLI del proyecto.
+
+```sh
+AUTH=http://127.0.0.1:54321/auth/v1
+API=http://127.0.0.1:3001/v1
+KEY=$(pnpm exec supabase status -o env | sed -n 's/^ANON_KEY="\([^"]*\)"/\1/p')
+TOKEN=$(curl -fsS "$AUTH/signup" -H "apikey: $KEY" -H 'Content-Type: application/json' \
+  -d "{\"email\":\"parkos-$(uuidgen)@example.com\",\"password\":\"$(uuidgen)\"}" | jq -er .access_token)
+bearer="Authorization: Bearer $TOKEN"
+curl -fsS "$API/me" -H "$bearer"
+ORG=$(curl -fsS "$API/organizations" -H "$bearer" -H 'Content-Type: application/json' \
+  -d "{\"name\":\"Demo\",\"slug\":\"demo-$(date +%s)\"}" | jq -er .id)
+curl -fsS "$API/organizations/$ORG/facilities" -H "$bearer" -H 'Content-Type: application/json' \
+  -d '{"name":"Centro","timezone":"America/La_Paz","currency":"BOB"}'
+curl -fsS "$API/organizations/$ORG/facilities" -H "$bearer"
+```
+
+El API solo admite firmas asimétricas. jose consulta y cachea SUPABASE_URL/auth/v1/.well-known/jwks.json para ES256 o RS256. El emisor debe coincidir con SUPABASE_URL/auth/v1. Se exigen audiencia y rol authenticated, sub UUID y exp con tolerancia de 30 segundos. Con NODE_ENV=production, SUPABASE_URL debe usar HTTPS.
+
+## Contratos
+
+Todas las rutas /v1 requieren Authorization Bearer. Usa application/json para POST.
+
+| Ruta                                     | Resultado                                                                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| GET /v1/me                               | 200 con userId y organizations (id, name, slug, role)                                                                          |
+| POST /v1/organizations                   | name y slug en minúsculas con números o guiones. Devuelve 201 con id y asigna owner                                            |
+| GET /v1/organizations/:orgId/facilities  | facilities.read. Devuelve 200 con una lista de instalaciones                                                                   |
+| POST /v1/organizations/:orgId/facilities | facilities.manage. Recibe name, timezone IANA y currency de tres mayúsculas. Devuelve 201 con esos campos, id y organizationId |
+
+Los errores siguen la forma `{"error":{"code":"not_found","message":"Recurso no encontrado"}}`.
+
+| HTTP      | Código                       | Motivo                                                              |
+| --------- | ---------------------------- | ------------------------------------------------------------------- |
+| 400 / 413 | validation_failed            | Datos o JSON inválidos / cuerpo excesivo                            |
+| 401       | unauthorized                 | Bearer ausente, inválido o vencido. Incluye WWW-Authenticate Bearer |
+| 403       | forbidden                    | Permiso insuficiente                                                |
+| 404       | not_found                    | Ruta desconocida u organización ajena                               |
+| 409       | conflict                     | Slug duplicado                                                      |
+| 500 / 503 | internal_error / unavailable | Fallo interno o de infraestructura                                  |
+
+Ejecuta pnpm test:integration después del reset. La suite consulta el CLI en memoria, registra usuarios reales de prueba, verifica permisos y limpia sus filas. También comprueba el aislamiento del pool tras commit y rollback.
+
+Las respuestas conservan las cadenas almacenadas sin aplicar validaciones de alta. Para errores 5xx se registra el estado, el nombre del error y su código si está disponible, sin mensajes internos, SQL, parámetros, cabeceras ni tokens.

@@ -19,7 +19,8 @@
     },
     "test:integration": {
       "cache": false,
-      "env": ["PARKOS_TEST_DATABASE_URL"]
+      "env": ["PARKOS_TEST_DATABASE_URL", "PARKOS_API_DB_PASSWORD"],
+      "dependsOn": ["^build"]
     }
   }
 }

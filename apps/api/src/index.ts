@@ -1,3 +1,4 @@
+import { marketplaceRoutes } from './marketplace.js';
 import { SimulatedProvider } from './provider.js';
 import { confirm } from './cash.js';
 import { parkingRoutes, Conflict } from './parking.js';
@@ -107,6 +108,7 @@ function routes(
       });
     };
   }
+  marketplaceRoutes(app, requirePermission, run);
   parkingRoutes(app, path, requirePermission, provider, dev);
   app.decorateRequest('result', null);
   app.get(
@@ -197,7 +199,10 @@ export function createApp(options: Config, stream?: Writable) {
               'Access-Control-Allow-Headers',
               'Authorization, Content-Type, Idempotency-Key',
             )
-            .header('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE')
+            .header(
+              'Access-Control-Allow-Methods',
+              'GET, POST, PUT, PATCH, DELETE',
+            )
             .code(204)
             .send();
       }
@@ -207,6 +212,10 @@ export function createApp(options: Config, stream?: Writable) {
   });
   app.setErrorHandler((error, req, reply) => {
     const e = error as { code?: string; statusCode?: number };
+    if (e.code === '23P01') error = new Conflict('booking_unavailable');
+    if (e.code === 'P4009') error = new Conflict('booking_state');
+    if (e.code === '23503' && req.url.includes('/listings'))
+      error = new Conflict('booking_state');
     const status =
       e.code === '55P03'
         ? 503

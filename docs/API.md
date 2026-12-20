@@ -102,3 +102,23 @@ Bajo `/v1/organizations/:orgId/facilities/:facilityId`. Todas las escrituras req
 El porcentaje percent redondea 100 × occupied / active, contando solo plazas activas con sesión abierta sobre todas las activas. Sin activas devuelve null. unassigned cuenta abiertas sin plaza. open y simulation.open separan abiertas reales y simuladas. oldest es la entrada abierta más antigua de ambos grupos o null.
 
 total suma pagos succeeded con confirmed_at hoy, desglosados en cash y qr (proveedor QR simulado del lote 2). simulation.amount suma exclusivamente amount_cents de sesiones simuladas con exited_at hoy y se excluye de total. incidents identifica plazas fuera de servicio, sesiones abiertas más de 24 horas, cierres de hoy con diferencia distinta de cero y QR pendientes creados hace más de 15 minutos.
+
+## Marketplace M-L1
+
+Todas las rutas requieren Bearer. POST, PATCH y PUT requieren Idempotency-Key y devuelven 201. Las respuestas de demostración llevan `demo: true`.
+
+Con `listings.manage`, bajo `/v1/organizations/:orgId/facilities/:facilityId/listings`:
+
+- POST crea con vehicleType, title (3–80), description opcional (hasta 1000), address, lat, lng y status (draft por defecto). PATCH `/:listingId` modifica los campos enviados.
+- PUT `/:listingId/windows` reemplaza todo con `{"windows":[{"weekday":1,"startsAt":"09:00","endsAt":"18:00"}]}`. Domingo es 0. Horas locales HH:mm, con 24:00 solo como fin. Divide los cruces de medianoche en dos días.
+- Para publicar, crea un borrador, configura horarios y envía PATCH con `{"status":"published"}`. Requiere plaza activa y última tarifa del tipo. Usa paused para retirar la oferta.
+
+Bajo `/v1/marketplace`, sin membresía:
+
+- GET `/listings` y GET `/listings/:listingId` reciben lat, lng, radiusKm (mayor que 0 y hasta 10), vehicleType, from y to. Intervalo futuro ISO 8601 con zona, de 30 minutos a 168 horas. Solo se ofrecen períodos completos con plaza libre. Lista de hasta 50 por distancia o detalle individual con id, title, vehicleType, demo, distanceKm, approximateLocation y quote (amountCents decimal como texto y currency). La distancia se calcula desde la ubicación redondeada a tres decimales. No se entrega la dirección.
+- POST `/bookings` recibe listingId, from y to. Devuelve id, status requested, expiresAt, demo y quote. La solicitud vence tras 15 minutos.
+- GET `/bookings` lista las propias. Solo el conductor de una reserva confirmed recibe address, lat y lng exactos. POST `/bookings/:id/cancel` cancela una solicitud vigente o confirmación antes del inicio.
+
+Con `bookings.manage`, GET `/v1/organizations/:orgId/bookings` lista las reservas de la organización sin ubicación exacta. POST en `/:id/confirm` o `/:id/reject` bajo esa ruta decide una solicitud vigente. Las acciones sin campos admiten un objeto vacío.
+
+Errores 409 específicos: `listing_incomplete` si faltan requisitos de publicación, `booking_unavailable` sin disponibilidad, `own_listing` para el dueño y `booking_state` por transición inválida o cambio incompatible con reservas. Los duplicados devuelven conflict. Los datos inválidos devuelven 400, la falta de permiso de un miembro 403 y los recursos ajenos o detalles no disponibles 404.

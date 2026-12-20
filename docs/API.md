@@ -81,3 +81,11 @@ Bajo `/v1/organizations/:orgId/facilities/:facilityId`, GET devuelve 200 y cada 
 - GET /tariffs devuelve la última versión por tipo. POST /tariffs recibe vehicleType, freeMinutes, fractionMinutes (divisor de 60), fractionCents, hourCents y dayCents en orden no decreciente.
 - GET /sessions?status=open&plate=AB filtra por prefijo normalizado y estado (open por defecto o closed), máximo 100 por entrada descendente. amountCents es estimado en abiertas y definitivo en cerradas. POST /sessions recibe plate, vehicleType y opcionalmente spaceId. POST /sessions/:sessionId/exit recibe {} y devuelve la sesión cerrada.
 - 404 para recursos ajenos. Conflictos 409 con conflict para etiquetas repetidas, plate_inside, space_occupied, space_unavailable, missing_tariff o already_closed.
+
+## Caja y pagos
+
+Bajo la instalación, con `payments.collect` y clave idempotente en POST. Importes en cadenas de centavos.
+
+- POST `/shifts` con `openingFloat`. GET `/shifts/current` devuelve null o el turno propio con cantidades y QR pendientes. POST `/shifts/current/close` recibe `counted` y `note` opcional y devuelve `expected`, `counted` y `difference`. GET `/shifts?status=closed` lista hasta 50 cierres propios o todos con `shifts.read_all`.
+- GET `/sessions/unpaid` lista hasta 100 salidas pendientes. POST `/sessions/:sessionId/payments` recibe `method` cash con `received` o qr_simulated. GET `/payments/:paymentId` consulta el estado. POST en ese recurso con sufijo `/cancel` cancela un QR pendiente y `/simulate-confirmation` genera una confirmación firmada solo fuera de producción.
+- POST público `/v1/providers/simulated/webhook` recibe JSON con eventId, reference y status succeeded. X-Signature contiene HMAC-SHA256 hexadecimal minúsculo del cuerpo crudo con SIMULATED_PROVIDER_SECRET. Sin secreto en producción se deshabilitan webhook y creación de QR. Firma inválida devuelve 401, cancelado 409 y repetición válida 200.

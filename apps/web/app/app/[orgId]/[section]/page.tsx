@@ -11,7 +11,12 @@ export default async function Page({
   searchParams: Promise<{ facility?: string; plate?: string }>;
 }) {
   const { orgId, section } = await params;
-  if (section !== 'plazas' && section !== 'tarifas' && section !== 'consola')
+  if (
+    section !== 'caja' &&
+    section !== 'plazas' &&
+    section !== 'tarifas' &&
+    section !== 'consola'
+  )
     notFound();
   const org = await organization(orgId);
   if (!org) return null;
@@ -35,12 +40,33 @@ export default async function Page({
   const query = c.search.safeParse({ plate: q.plate });
   const plate = query.success ? query.data.plate : '';
   const path = facilityPath(orgId) + '/' + facility.id;
+  const collect = ['owner', 'admin', 'cashier', 'operator'].includes(
+    org.current.role,
+  );
+  if (section === 'caja' && !collect) return <Alert>Sin permiso</Alert>;
+  const [shift, unpaid, closures] = await Promise.all([
+    collect && (section === 'caja' || section === 'consola')
+      ? apiFetch(path + '/shifts/current', c.currentShift.nullable())
+      : null,
+    collect && section === 'consola'
+      ? apiFetch(path + '/sessions/unpaid', c.unpaid.array())
+      : null,
+    section === 'caja' && ['owner', 'admin'].includes(org.current.role)
+      ? apiFetch(path + '/shifts?status=closed', c.closure.array())
+      : null,
+  ]);
+  if (
+    (shift && !shift.ok) ||
+    (unpaid && !unpaid.ok) ||
+    (closures && !closures.ok)
+  )
+    return <Alert>Sin permiso</Alert>;
   const spaces =
-    section === 'tarifas'
+    section === 'caja' || section === 'tarifas'
       ? null
       : await apiFetch(path + '/spaces', c.space.array());
   const rates =
-    section === 'plazas'
+    section === 'caja' || section === 'plazas'
       ? null
       : await apiFetch(path + '/tariffs', c.tariff.array());
   const sessions =
@@ -61,6 +87,9 @@ export default async function Page({
       key={facility.id + section + plate}
       {...{ section, facility, plate }}
       facilities={list.data}
+      shift={shift?.data ?? null}
+      unpaid={unpaid?.data ?? []}
+      closures={closures?.data ?? []}
       role={org.current.role}
       spaces={spaces?.data ?? []}
       rates={rates?.data ?? []}

@@ -4,10 +4,15 @@ import { useRouter } from 'next/navigation';
 import { Button, Card, Field, Alert } from '@parkos/ui';
 import type { z } from 'zod';
 import type * as c from '@parkos/contracts';
-import { saveParking } from './parking-action';
+import { cashAction, saveParking } from './parking-action';
 const vehicles = { car: 'Auto', motorcycle: 'Moto', truck: 'Camión' };
 type Vehicle = keyof typeof vehicles;
-const titles = { consola: 'Consola', tarifas: 'Tarifas', plazas: 'Plazas' };
+const titles = {
+  caja: 'Caja',
+  consola: 'Consola',
+  tarifas: 'Tarifas',
+  plazas: 'Plazas',
+};
 const errors: Record<string, string> = {
   conflict: 'Ya existe una plaza con esa etiqueta.',
   space_occupied: 'La plaza está ocupada.',
@@ -31,6 +36,9 @@ const select =
   'block w-full min-w-0 rounded-lg border border-border bg-surface p-3';
 const grid = 'grid min-w-0 gap-4 sm:grid-cols-2 items-end';
 export function Parking({
+  shift,
+  unpaid,
+  closures,
   section,
   facility,
   facilities,
@@ -40,6 +48,9 @@ export function Parking({
   sessions,
   plate,
 }: {
+  shift: z.infer<typeof c.currentShift> | null;
+  unpaid: z.infer<typeof c.unpaid>[];
+  closures: Closure[];
   section: keyof typeof titles;
   facility: z.infer<typeof c.facility>;
   facilities: z.infer<typeof c.facilities>;
@@ -92,7 +103,7 @@ export function Parking({
         response.total
           ? 'Total calculado ' +
               money(response.total.amount, response.total.currency) +
-              '. El cobro todavía no se registra en Parkos.'
+              '.'
           : message,
       );
       if (form) {
@@ -212,6 +223,12 @@ export function Parking({
       <h1>{titles[section]}</h1>
       {error && <Alert>{error}</Alert>}
       <div role="status">{notice}</div>
+      {operate && (section === 'caja' || section === 'consola') && (
+        <Cash
+          {...{ shift, unpaid, closures, facility }}
+          desk={section === 'caja'}
+        />
+      )}
       {section === 'plazas' && (
         <>
           {manage && (
@@ -414,8 +431,7 @@ export function Parking({
             </Button>
           </form>
           <p className="text-muted">
-            Hasta 100 entradas recientes · {facility.timezone}. El cobro todavía
-            no se registra en Parkos.
+            Hasta 100 entradas recientes · {facility.timezone}.
           </p>
           {!sessions.length && <p>No hay vehículos para mostrar.</p>}
           {sessions.map((s) => (
@@ -454,5 +470,282 @@ export function Parking({
         </>
       )}
     </div>
+  );
+}
+
+type Closure = z.infer<typeof c.closure>;
+function difference(row: Closure) {
+  return row.difference === '0'
+    ? 'Cuadra'
+    : (row.difference.startsWith('-') ? 'Faltante ' : 'Sobrante ') +
+        money(row.difference.replace('-', ''), row.currency);
+}
+function Cash({
+  facility,
+  desk,
+  shift,
+  closures,
+  unpaid,
+}: {
+  facility: z.infer<typeof c.facility>;
+  desk: boolean;
+  shift: z.infer<typeof c.currentShift> | null;
+  closures: Closure[];
+  unpaid: z.infer<typeof c.unpaid>[];
+}) {
+  const [busy, start] = useTransition();
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [closing, setClosing] = useState(false);
+  const router = useRouter();
+  const last = useRef<{ value: string; key: string } | null>(null);
+  const format = (v: string) => money(v, facility.currency);
+  function send(path: string, body: object = {}) {
+    if (busy) return;
+    setError('');
+    setMessage('');
+    const value = JSON.stringify([path, body]);
+    if (last.current?.value !== value)
+      last.current = { value, key: crypto.randomUUID() };
+    const key = last.current.key;
+    start(async () => {
+      const r = await cashAction(
+        facility.organizationId,
+        facility.id,
+        path,
+        body,
+        key,
+      );
+      if (!r.ok) {
+        setError(
+          'code' in r && r.code === 'pending_qr'
+            ? 'Confirma o cancela los QR pendientes.'
+            : 'No se pudo completar. Revisa los datos y el estado de la caja.',
+        );
+        router.refresh();
+        return;
+      }
+      last.current = null;
+      const data = r.data;
+      if ('difference' in data) {
+        setClosing(false);
+        setMessage(
+          'Esperado ' +
+            format(data.expected) +
+            ' · Contado ' +
+            format(data.counted) +
+            ' · ' +
+            difference(data),
+        );
+      } else if ('status' in data)
+        setMessage(
+          data.status === 'succeeded'
+            ? 'Pagado · ' + format(data.amount)
+            : data.status === 'cancelled'
+              ? 'QR cancelado'
+              : 'QR pendiente',
+        );
+      else setMessage('Caja abierta');
+      router.refresh();
+    });
+  }
+  return (
+    <section className="grid min-w-0 gap-4 [overflow-wrap:anywhere]">
+      {error && <Alert>{error}</Alert>}
+      <div role="status">{message}</div>
+      {desk ? (
+        <Card className="grid gap-4 p-5">
+          {shift && (
+            <p>
+              Cobros en efectivo: {shift.cashCount} · QR simulados:{' '}
+              {shift.qrCount}
+            </p>
+          )}
+          {shift && !closing ? (
+            <Button disabled={busy} onClick={() => setClosing(true)}>
+              Cerrar caja
+            </Button>
+          ) : (
+            <form
+              key={shift?.id ?? 'open'}
+              className="grid gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const data = new FormData(e.currentTarget);
+                try {
+                  const amount = cents(String(data.get('amount')));
+                  if (shift)
+                    send('shifts/current/close', {
+                      counted: amount,
+                      note: String(data.get('note')),
+                    });
+                  else send('shifts', { openingFloat: amount });
+                } catch {
+                  setError(
+                    'Usa un importe positivo o cero con hasta dos decimales.',
+                  );
+                }
+              }}
+            >
+              <Field
+                label={
+                  (shift ? 'Efectivo contado' : 'Fondo inicial') +
+                  ' (' +
+                  facility.currency +
+                  ')'
+                }
+                name="amount"
+                inputMode="decimal"
+                required
+              />
+              {shift && (
+                <Field label="Nota opcional" name="note" maxLength={500} />
+              )}
+              <Button type="submit" disabled={busy}>
+                {shift ? 'Confirmar cierre' : 'Abrir caja'}
+              </Button>
+            </form>
+          )}
+        </Card>
+      ) : (
+        <>
+          <h2 className="text-xl font-bold">Pendientes de cobro</h2>
+          {!shift && (
+            <p>
+              Para cobrar debes{' '}
+              <a
+                className="link"
+                href={
+                  '/app/' +
+                  facility.organizationId +
+                  '/caja?facility=' +
+                  facility.id
+                }
+              >
+                abrir la caja
+              </a>
+              .
+            </p>
+          )}
+          {!unpaid.length && <p>No hay salidas pendientes de cobro.</p>}
+          {unpaid.map((s) => (
+            <Bill
+              key={s.id}
+              session={s}
+              currency={facility.currency}
+              enabled={!!shift && !busy}
+              send={send}
+            />
+          ))}
+        </>
+      )}
+      {shift?.pending.map((p) => (
+        <Card className="grid min-w-0 gap-3 p-5" key={p.id}>
+          <strong>SIMULADO: no se mueve dinero real</strong>
+          <p>
+            QR pendiente · {format(p.amount)}{' '}
+            {unpaid.find((s) => s.id === p.sessionId)?.plate}
+          </p>
+          <code className="break-all">{p.qrPayload}</code>
+          {p.canSimulate && (
+            <Button
+              disabled={busy}
+              onClick={() =>
+                send('payments/' + p.id + '/simulate-confirmation')
+              }
+            >
+              Simular pago del cliente
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => send('payments/' + p.id)}
+          >
+            Actualizar
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => send('payments/' + p.id + '/cancel')}
+          >
+            Cancelar
+          </Button>
+        </Card>
+      ))}
+      {closures.length > 0 && (
+        <>
+          <h2 className="text-xl font-bold">Últimos cierres</h2>
+          {closures.map((r) => (
+            <Card key={r.id} className="grid gap-2 p-5">
+              <p>Cajero {r.cashierId}</p>
+              <p>
+                {new Date(r.closedAt).toLocaleString('es-BO', {
+                  timeZone: facility.timezone,
+                })}{' '}
+                · {facility.timezone}
+              </p>
+              <strong>{difference(r)}</strong>
+            </Card>
+          ))}
+        </>
+      )}
+    </section>
+  );
+}
+function Bill({
+  session: s,
+  currency,
+  enabled,
+  send,
+}: {
+  session: z.infer<typeof c.unpaid>;
+  currency: string;
+  enabled: boolean;
+  send: (path: string, body: object) => void;
+}) {
+  const [value, setValue] = useState('');
+  const path = 'sessions/' + s.id + '/payments';
+  const received = /^\d{1,17}([.,]\d{1,2})?$/.test(value) ? cents(value) : null;
+  const change = received === null ? null : BigInt(received) - BigInt(s.amount);
+  return (
+    <Card className="grid min-w-0 gap-3 p-5">
+      <strong>
+        {s.plate} · {money(s.amount, currency)}
+      </strong>
+      {s.pending ? (
+        <p>QR simulado pendiente</p>
+      ) : (
+        <>
+          <Field
+            label="Efectivo recibido"
+            inputMode="decimal"
+            disabled={!enabled}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+          />
+          <p aria-live="polite">
+            {change !== null && change >= 0n
+              ? 'Vuelto ' + money(String(change), currency)
+              : value
+                ? 'Revisa el importe recibido'
+                : ''}
+          </p>
+          <Button
+            disabled={!enabled || change === null || change < 0n}
+            onClick={() => send(path, { method: 'cash', received })}
+          >
+            Cobrar en efectivo
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={!enabled}
+            onClick={() => send(path, { method: 'qr_simulated' })}
+          >
+            QR · SIMULADO: no se mueve dinero real
+          </Button>
+        </>
+      )}
+    </Card>
   );
 }

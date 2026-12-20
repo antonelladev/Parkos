@@ -54,7 +54,16 @@ export default async function Layout({
               >
                 Instalaciones
               </a>
-              {['Consola', 'Plazas', 'Tarifas'].map((label) => (
+              {[
+                'Consola',
+                'Plazas',
+                'Tarifas',
+                ...(['owner', 'admin', 'cashier', 'operator'].includes(
+                  current.role,
+                )
+                  ? ['Caja']
+                  : []),
+              ].map((label) => (
                 <a
                   key={label}
                   className="link"
@@ -63,7 +72,7 @@ export default async function Layout({
                   {label}
                 </a>
               ))}
-              {['Mapa en vivo', 'Caja', 'Configuración'].map((label) => (
+              {['Mapa en vivo', 'Configuración'].map((label) => (
                 <span
                   className="flex min-h-11 items-center justify-between text-muted"
                   aria-disabled="true"

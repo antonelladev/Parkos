@@ -5,7 +5,13 @@ import * as c from '@parkos/contracts';
 import { z } from 'zod';
 import { Failure } from './auth.js';
 
+import { cash } from './cash.js';
+import type { SimulatedProvider } from './provider.js';
 const conflicts = {
+  shift_open: 'Ya hay una caja abierta',
+  shift_required: 'Abre tu caja',
+  pending_qr: 'Hay un QR pendiente',
+  payment_conflict: 'No se puede cobrar o modificar el pago',
   plate_inside: 'La placa ya está dentro',
   space_occupied: 'La plaza está ocupada',
   space_unavailable: 'Plaza fuera de servicio o incompatible',
@@ -18,7 +24,7 @@ export class Conflict extends Failure {
     this.message = conflicts[reason];
   }
 }
-function parse<S extends z.ZodType>(schema: S, value: unknown) {
+export function parse<S extends z.ZodType>(schema: S, value: unknown) {
   const result = schema.safeParse(value);
   if (!result.success) throw new Failure(400);
   return result.data;
@@ -40,6 +46,8 @@ export function parkingRoutes(
   app: FastifyInstance,
   path: string,
   permit: Permission,
+  provider: SimulatedProvider | undefined,
+  dev: boolean,
 ) {
   function route(
     method: 'GET' | 'POST' | 'PATCH',
@@ -60,6 +68,18 @@ export function parkingRoutes(
         // Una sección crítica por instalación, también para operadores sin UPDATE de plazas.
         if (method !== 'GET')
           await sql`select pg_advisory_xact_lock(hashtextextended(${f}::uuid::text,0))`;
+        if (permission === 'payments.collect')
+          return cash(
+            sql,
+            org,
+            f,
+            facility.currency,
+            req,
+            suffix,
+            method,
+            provider,
+            dev,
+          );
         async function record(action: keyof typeof entities, id: string) {
           const entity = entities[action];
           await sql`select app.audit(${org},${action},${entity},${id},'{}',${req.id})`;
@@ -199,6 +219,21 @@ export function parkingRoutes(
         reply.code(req.savedStatus ?? 200).send(req.result),
     });
   }
+  for (const suffix of [
+    'shifts/current',
+    'shifts',
+    'sessions/unpaid',
+    'payments/:paymentId',
+  ])
+    route('GET', suffix, 'payments.collect');
+  for (const suffix of [
+    'shifts',
+    'shifts/current/close',
+    'sessions/:sessionId/payments',
+    'payments/:paymentId/cancel',
+    ...(dev ? ['payments/:paymentId/simulate-confirmation'] : []),
+  ])
+    route('POST', suffix, 'payments.collect');
   route('GET', 'spaces', 'facilities.read');
   route('POST', 'spaces', 'spaces.manage');
   route('PATCH', 'spaces/:spaceId', 'spaces.manage');

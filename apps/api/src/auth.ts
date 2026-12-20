@@ -13,6 +13,7 @@ export const config = z
       .url({ protocol: /^https?$/ })
       .transform((s) => s.replace(/\/$/, '')),
     PORT: z.coerce.number().int().min(1).max(65535),
+    SIMULATED_PROVIDER_SECRET: z.string().optional(),
     NODE_ENV: z.string().optional(),
   })
   .refine(

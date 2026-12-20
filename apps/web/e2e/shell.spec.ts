@@ -158,6 +158,13 @@ test('Registro, instalaciones, aislamiento, operador y salida', async ({
     await page.getByRole('button', { name: 'Guardar tarifa' }).click();
     await expect(page.getByText(/Versión 1/)).toBeVisible();
     await audit();
+    await nav.getByRole('link', { name: 'Caja' }).click();
+    await page.getByLabel('Fondo inicial').fill('10');
+    await page.getByRole('button', { name: 'Abrir caja' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Cerrar caja' }),
+    ).toBeVisible();
+    await audit();
     await nav.getByRole('link', { name: 'Consola' }).click();
     await page.getByLabel('Placa', { exact: true }).fill('ab-123');
     await page
@@ -178,6 +185,20 @@ test('Registro, instalaciones, aislamiento, operador y salida', async ({
     await expect(
       page.getByText('No hay vehículos para mostrar.'),
     ).toBeVisible();
+    await page.getByLabel('Efectivo recibido').fill('2');
+    await expect(page.getByText('Vuelto BOB 0,75')).toBeVisible();
+    await audit();
+    await page.getByRole('button', { name: 'Cobrar en efectivo' }).click();
+    await expect(page.getByText('Pagado · BOB 1,25')).toBeVisible();
+    await nav.getByRole('link', { name: 'Caja' }).click();
+    await page.getByRole('button', { name: 'Cerrar caja' }).click();
+    await page.getByLabel('Efectivo contado').fill('11');
+    await expect(page.getByText(/Esperado/)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Confirmar cierre' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Faltante BOB 0,25' }),
+    ).toBeVisible();
+    await audit();
     await safe();
     await logout();
     await enter(b);
@@ -238,6 +259,9 @@ test('Registro, instalaciones, aislamiento, operador y salida', async ({
         } of await tx`select id from organizations where slug in ${tx(slugs)} and id in (select organization_id from audit_log where action='organization.created' and actor_user_id in (select id from auth.users where email in (${a},${b})))`) {
           await tx`delete from outbox_events where organization_id=${id}`;
           await tx`delete from audit_log where organization_id=${id}`;
+          await tx`delete from provider_events where organization_id=${id}`;
+          await tx`delete from payments where organization_id=${id}`;
+          await tx`delete from cash_shifts where organization_id=${id}`;
           await tx`delete from parking_sessions where organization_id=${id}`;
           await tx`delete from tariff_versions where organization_id=${id}`;
           await tx`delete from spaces where organization_id=${id}`;

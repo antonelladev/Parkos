@@ -7,7 +7,10 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --declaration"
   },
-  "exports": "./dist/index.js",
+  "exports": {
+    "react-native": "./src/index.ts",
+    "default": "./dist/index.js"
+  },
   "dependencies": {
     "zod": "4.3.6"
   }

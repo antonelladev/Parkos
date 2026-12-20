@@ -154,6 +154,16 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         requests = market + '/bookings',
         managed = tenant + '/bookings';
       const cases = [
+        { method: 'POST', url: requests + '/:id/check-out' },
+        { method: 'POST', url: requests + '/:id/check-in' },
+        { method: 'PUT', url: requests + '/:id/payments/:kind/proof' },
+        { method: 'GET', url: requests + '/:id/payment-qr' },
+        { method: 'GET', url: requests + '/:id' },
+        { method: 'POST', url: managed + '/:id/payments/:kind/reject' },
+        { method: 'POST', url: managed + '/:id/payments/:kind/accept' },
+        { method: 'GET', url: managed + '/:id/payments/:kind/proof' },
+        { method: 'PUT', url: parking + '/payment-qr' },
+        { method: 'GET', url: parking + '/payment-qr' },
         { method: 'POST', url: parking + '/listings' },
         { method: 'PATCH', url: parking + '/listings/:listingId' },
         { method: 'PUT', url: parking + '/listings/:listingId/windows' },
@@ -251,6 +261,7 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       for (const c of matrix) {
         const url = c.url
           .replace(':orgId', id)
+          .replace(':kind', 'booking')
           .replace(/:(facility|space|session|payment|listing)Id|:id/g, () =>
             crypto.randomUUID(),
           );
@@ -670,8 +681,12 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       expect(await call(b.token, offers + query, 200)).toContainEqual(result);
       const requestBody = { listingId: offer.id, ...interval };
       await call(a.token, requests, 409, requestBody);
+      expect(
+        (await call(member.token, requests, 409, requestBody)).error.code,
+      ).toBe('own_listing');
+      const visitor = await signup();
       const bookingRace = await Promise.all(
-        [b, member].map((user) =>
+        [b, visitor].map((user) =>
           app.inject({
             method: 'POST',
             url: requests,
@@ -685,7 +700,7 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       );
       expect(bookingRace.map((r) => r.statusCode).sort()).toEqual([201, 409]);
       const [driver, stranger] =
-        bookingRace[0]!.statusCode === 201 ? [b, member] : [member, b];
+        bookingRace[0]!.statusCode === 201 ? [b, visitor] : [visitor, b];
       const winner = bookingRace.find((r) => r.statusCode === 201)!.json();
       expect(winner).toMatchObject({
         demo: true,
@@ -700,10 +715,10 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         404,
         {},
       );
-      expect(await call(stranger.token, requests, 200)).toEqual([]);
-      expect((await call(driver.token, requests, 200))[0]).not.toHaveProperty(
-        'address',
-      );
+      expect((await call(stranger.token, requests, 200)).items).toEqual([]);
+      expect(
+        (await call(driver.token, requests, 200)).items[0],
+      ).not.toHaveProperty('address');
       await sql.begin(async (tx) => {
         await tx`set local role authenticated`;
         await tx`select set_config('request.jwt.claims',${JSON.stringify({ sub: stranger.id })},true)`;
@@ -720,9 +735,19 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       );
       await sql`update bookings set expires_at=now()-interval '1 minute' where id=${winner.id}`;
       await call(a.token, decision + '/confirm', 409, {});
+      expect(
+        await call(driver.token, requests + '/' + winner.id, 200),
+      ).toMatchObject({ status: 'expired' });
+      expect((await call(driver.token, requests, 200)).items[0].status).toBe(
+        'expired',
+      );
+      expect(
+        (await call(a.token, root + '/' + id + '/bookings', 200)).items[0]
+          .status,
+      ).toBe('expired');
       const next = await call(driver.token, requests, 201, requestBody);
       expect(
-        await call(a.token, root + '/' + id + '/bookings', 200),
+        (await call(a.token, root + '/' + id + '/bookings', 200)).items,
       ).toContainEqual(
         expect.objectContaining({ id: winner.id, status: 'expired' }),
       );
@@ -732,7 +757,7 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         201,
         {},
       );
-      expect(await call(driver.token, requests, 200)).toContainEqual(
+      expect((await call(driver.token, requests, 200)).items).toContainEqual(
         expect.objectContaining({
           ...exact,
           id: next.id,
@@ -740,10 +765,10 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
           demo: true,
         }),
       );
-      expect(await call(stranger.token, requests, 200)).toEqual([]);
+      expect((await call(stranger.token, requests, 200)).items).toEqual([]);
       await call(driver.token, requests + '/' + next.id + '/cancel', 201, {});
       expect(
-        JSON.stringify(await call(driver.token, requests, 200)),
+        JSON.stringify((await call(driver.token, requests, 200)).items),
       ).not.toContain(exact.address);
       const last = await call(driver.token, requests, 201, requestBody);
       await call(
@@ -753,6 +778,170 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         {},
       );
       expect(JSON.stringify(await emitted())).not.toContain(exact.address);
+      expect(
+        await sql`select actor_user_id,data from audit_log where entity_id=${winner.id} and action='booking.expired'`,
+      ).toMatchObject([
+        {
+          actor_user_id: '00000000-0000-0000-0000-000000000000',
+          data: { actor: 'system' },
+        },
+      ]);
+      expect(
+        await sql`select payload from outbox_events where type='booking.expired' and payload->>'bookingId'=${winner.id}`,
+      ).toMatchObject([{ payload: { actor: 'system' } }]);
+      await sql`update bookings set created_at='2026-12-01 10:00:00.123456+00' where organization_id=${id}`;
+      for (const [token, url] of [
+        [driver.token, requests],
+        [a.token, root + '/' + id + '/bookings'],
+      ] as const) {
+        await call(token, url + '?limit=51', 400);
+        const first = await call(token, url + '?limit=2', 200);
+        const second = await call(
+          token,
+          url + '?limit=2&before=' + encodeURIComponent(first.nextBefore),
+          200,
+        );
+        expect(second.nextBefore).toBeNull();
+        expect([...first.items, ...second.items].map((row) => row.id)).toEqual(
+          [winner.id, next.id, last.id].sort().reverse(),
+        );
+      }
+      const trip = await call(driver.token, requests, 201, requestBody);
+      const own = requests + '/' + trip.id;
+      const owner =
+        root + '/' + id + '/bookings/' + trip.id + '/payments/booking';
+      const bankQrPath = demo + '/payment-qr';
+      const proof = own + '/payments/booking/proof';
+      const png = { mime: 'image/png', base64: 'iVBORw0KGgo=' };
+      const put = async (
+        token: string,
+        url: string,
+        status: number,
+        payload = png,
+      ) => {
+        const res = await app.inject({
+          method: 'PUT',
+          url,
+          payload,
+          headers: {
+            authorization: 'Bearer ' + token,
+            'idempotency-key': crypto.randomUUID(),
+          },
+        });
+        expect(res.statusCode).toBe(status);
+      };
+      await call(driver.token, own + '/payment-qr', 409);
+      await call(
+        a.token,
+        root + '/' + id + '/bookings/' + trip.id + '/confirm',
+        201,
+        {},
+      );
+      expect(
+        (await call(driver.token, own + '/payment-qr', 409)).error.code,
+      ).toBe('payment_qr_missing');
+      await put(a.token, bankQrPath, 400, { ...png, base64: 'AAAA' });
+      await put(a.token, bankQrPath, 413, {
+        ...png,
+        base64: Buffer.alloc(1048577).toString('base64'),
+      });
+      await put(a.token, bankQrPath, 201);
+      expect(await call(a.token, bankQrPath, 200)).toMatchObject(png);
+      expect(await call(driver.token, own + '/payment-qr', 200)).toMatchObject({
+        ...png,
+        demo: true,
+      });
+      for (const suffix of ['', '/payment-qr'])
+        await call(stranger.token, own + suffix, 404);
+      for (const suffix of ['/check-in', '/check-out'])
+        await call(stranger.token, own + suffix, 404, {});
+      await put(stranger.token, proof, 404);
+      const point = { lat: exact.lat, lng: exact.lng, accuracyM: 5 };
+      const denied = async (code: string, position = point) =>
+        expect(
+          (await call(driver.token, own + '/check-in', 409, position)).error
+            .code,
+        ).toBe(code);
+      await denied('payment_not_accepted');
+      await call(a.token, owner + '/accept', 409, {});
+      await put(driver.token, proof, 201);
+      await put(driver.token, proof, 409);
+      await call(member.token, owner + '/accept', 403, {});
+      await call(b.token, owner + '/proof', 404);
+      await call(b.token, owner.replace(id, other.id) + '/proof', 404);
+      expect(await call(a.token, owner + '/proof', 200)).toMatchObject(png);
+      await sql.begin(async (tx) => {
+        await tx`set local role authenticated`;
+        await tx`select set_config('request.jwt.claims',${JSON.stringify({ sub: stranger.id })},true)`;
+        expect(
+          await tx`select proof from booking_payments where booking_id=${trip.id}`,
+        ).toHaveLength(0);
+        expect(
+          await tx`select image from payment_qr_codes where organization_id=${id}`,
+        ).toHaveLength(0);
+        expect(await tx`select * from app.driver_qr(${trip.id})`).toHaveLength(
+          0,
+        );
+      });
+      for (const action of ['/accept', '/reject'])
+        await call(b.token, owner.replace(id, other.id) + action, 404, {});
+      await call(a.token, owner + '/reject', 201, {});
+      await put(driver.token, proof, 201);
+      await call(a.token, owner + '/accept', 201, {});
+      await put(driver.token, proof, 409);
+      await denied('too_early');
+      await sql`update bookings set period=tstzrange(now()-interval '61 minutes',now()-interval '1 minute') where id=${trip.id}`;
+      await denied('too_late');
+      await sql`update bookings set period=tstzrange(now()-interval '50 minutes',now()+interval '10 minutes') where id=${trip.id}`;
+      await denied('too_far', { ...point, lat: 0 });
+      await denied('low_accuracy', { ...point, accuracyM: 101 });
+      const tripInfo = await call(driver.token, own, 200);
+      expect(
+        (
+          await call(a.token, demo + '/sessions', 409, {
+            ...entry,
+            plate: 'RES123',
+            spaceId: tripInfo.spaceId,
+          })
+        ).error.code,
+      ).toBe('space_reserved');
+      await call(a.token, demo + '/simulation/step', 409, { action: 'enter' });
+      await call(driver.token, own + '/check-in', 201, point);
+      await call(driver.token, own + '/check-in', 409, point);
+      await sql`update bookings set period=tstzrange(now()-interval '61 minutes',now()-interval '1 minute') where id=${trip.id}`;
+      expect(
+        await call(driver.token, own + '/check-out', 201, {}),
+      ).toMatchObject({ finalCents: '575', overtimeCents: '125' });
+      expect((await call(driver.token, own, 200)).overtime).toMatchObject({
+        status: 'pending',
+        amountCents: '125',
+      });
+      await call(driver.token, own + '/check-out', 409, {});
+      const visitEvents = await emitted();
+      for (const event of [
+        'payment_submitted',
+        'payment_rejected',
+        'payment_accepted',
+        'checked_in',
+        'checked_out',
+      ]) {
+        expect(visitEvents).toContainEqual({
+          type: 'booking.' + event,
+          payload: { bookingId: trip.id, demo: true },
+        });
+      }
+      expect(JSON.stringify(visitEvents)).not.toContain(png.base64);
+      expect(
+        await sql`select check_in_distance_m from bookings where id=${trip.id}`,
+      ).toMatchObject([{ check_in_distance_m: 0 }]);
+      await put(driver.token, own + '/payments/overtime/proof', 201);
+      await call(
+        a.token,
+        owner.replace('/payments/booking', '/payments/overtime') + '/accept',
+        201,
+        {},
+      );
+
       const step = async (action: string) =>
         expect(
           await call(a.token, demo + '/simulation/step', 201, { action }),
@@ -827,6 +1016,8 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
             await tx`delete from payments where organization_id=${id}`;
             await tx`delete from cash_shifts where organization_id=${id}`;
             await tx`delete from parking_sessions where organization_id=${id}`;
+            await tx`delete from booking_payments where organization_id=${id}`;
+            await tx`delete from payment_qr_codes where organization_id=${id}`;
             await tx`delete from bookings where organization_id=${id}`;
             await tx`delete from listing_windows where organization_id=${id}`;
             await tx`delete from listings where organization_id=${id}`;

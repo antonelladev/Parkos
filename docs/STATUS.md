@@ -4,7 +4,7 @@ _Última actualización: 2026-12-20 · por Claude_
 
 ## Fase actual
 
-**Fase 2 — Operación diaria, lote 3 de 3 en revisión.** Lotes 1 (#10) y 2 (#11) fusionados. El lote 3 (mapa en vivo, editor de plazas, simulador y panel del dueño) está en el PR #13. Sin despliegues ni gastos.
+**Fase 2 — Operación diaria completa (lotes 1 a 3 fusionados).** Revisión de seguridad y recorrido de un día completo en el PR #14. Sin despliegues ni gastos.
 
 ## Dónde vive el trabajo
 
@@ -50,8 +50,12 @@ _Última actualización: 2026-12-20 · por Claude_
 | UX: guía "siguiente paso", ayudas y navegación por pasos (sobre #11)              | #12 | En la nube (Node 22): formato, lint, tipos, unitarias 51/51 y build; E2E en CI. Sin cambios de datos ni de cobro                       |
 
 | P2-L3 Mapa en vivo, editor de plazas, simulador rotulado y panel del dueño | #13 | En la Mac: estáticas, unitarias 54/54, integración 11/11 (ampliada), migración con `migration up` y copia previa; E2E en CI |
+| Seguridad: tablas cerradas a la API de datos de Supabase + recorrido de un día (`scripts/demo-day.mjs`) | #14 | En la Mac (Node 24.18): estáticas, unitarias 54/54, integración 12/12, migración sin cambio de filas, recorrido 10/10 etapas; E2E en CI |
 
 ## Riesgos y pendientes de seguridad (antes de publicar)
+
+- Al crear el proyecto en Supabase alojado: desactivar la API de datos (Data API) en el panel. La política `api_only` ya bloquea las tablas, esto es la segunda capa.
+- Cualquier cajero ve el detalle de pagos de su instalación por id (incluidos los de otros cajeros). Bajo.
 
 - Sin límite de peticiones en el API. Tokens válidos hasta su vencimiento tras cerrar sesión.
 - CSP estricta en la web (cookies de sesión legibles por JS por diseño de `@supabase/ssr`).
@@ -77,6 +81,5 @@ _Última actualización: 2026-12-20 · por Claude_
 
 ## Siguiente tarea concreta
 
-1. Propietaria: reiniciar Parkos en la Mac (web y API) para cargar las rutas del lote 3, probar y fusionar el PR #13 cuando su CI esté verde.
-2. Cierre de Fase 2: revisión de seguridad registrada y demo local de un día completo.
-3. Pospuesto con acuerdo de la propietaria: modo sin internet (necesario antes de operar con mala conexión), tarifas especiales, ticket QR firmado, invitaciones y landing.
+1. Propietaria: probar el día completo (ver PR #14) y fusionar cuando el CI esté verde.
+2. Luego: decidir D4 (hosting de la demo) antes de cualquier publicación. Postergados: modo sin internet, tarifas especiales, tickets con QR firmado, invitaciones y página comercial.

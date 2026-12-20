@@ -28,10 +28,21 @@
 - **Prueba rápida por HTTP**, con el API nuevo en un puerto aparte: siembra, búsqueda (3 resultados sin dirección exacta), reserva de Bs 6,00, QR bloqueado antes de confirmar, confirmación, QR y dirección visibles, entrada rechazada sin pago y lejos del lugar, comprobante, aceptación, entrada y salida. El exceso quedó en cero; el caso con exceso lo cubre la integración.
 - La prueba dejó en la base local un dueño DEMO con 3 publicaciones, un conductor DEMO y una reserva.
 
+## Prueba en un teléfono (Expo Go, Android 14)
+
+La propietaria buscó, reservó y subió un comprobante (JPEG de 19 KB) desde su teléfono. El dueño DEMO confirmó y aceptó el pago con `market-demo.mjs --approve`. Correcciones en `codex/M-L2-fix-arranque`:
+
+- **Caída al mostrar precios** (`TypeError: Cannot convert BigInt to number`): Hermes no acepta `BigInt` en `Intl.NumberFormat`. Node sí, por eso las pruebas no lo detectaban. Ahora hay una prueba que imita esa limitación. Confirmado en el teléfono.
+- **Pantalla de error** con "Reintentar" en la raíz de la app. No se probó provocando un fallo en el teléfono.
+- **Franja vacía** entre la lista y las pestañas: el borde inferior se reservaba dos veces. Falta confirmarlo en el teléfono.
+
+Comprobaciones de `apps/mobile` tras los cambios: formato, lint y tipos correctos, 14/14 pruebas.
+
 ## No ejecutado
 
 - `pnpm test:e2e` y `pnpm build`.
-- **Recorrido en un teléfono y capturas.** La Mac no tiene emulador de Android. Nadie vio todavía la app en pantalla: faltan Buscar, Detalle, Reserva con QR y Reserva con exceso, en claro y oscuro. También falta probar la hoja arrastrable, fuentes grandes y TalkBack.
+- **Capturas para el repositorio:** Buscar, Detalle, Reserva con QR y Reserva con exceso, en claro y oscuro.
+- **En el teléfono:** entrada, salida y exceso, cancelar, hoja arrastrable, fuentes grandes y TalkBack.
 
 ## Abrir la app en Expo Go
 
@@ -40,6 +51,7 @@ Con el teléfono y la Mac en la misma red Wi-Fi de confianza, y Expo Go para SDK
 1. En la raíz, `. .corepack/env.sh`. Detener el API anterior si ocupa el puerto 3001 y arrancar con `HOST=0.0.0.0 pnpm dev`.
 2. Copiar `apps/mobile/.env.example` a `apps/mobile/.env`. Usar `http://<IP_DE_LA_MAC>:3001` para el API, `http://<IP_DE_LA_MAC>:54321` para Supabase y la clave pública local (`pnpm exec supabase status`). Nunca la clave de servicio. La IP se ve con `ipconfig getifaddr en0`.
 3. `pnpm --filter @parkos/mobile exec expo start --lan` y escanear el código con Expo Go.
+   Si el API y la web salieron del mismo `pnpm dev`, detener uno cierra los dos. Para no tocarlos, compilar con `pnpm exec turbo run build --filter=@parkos/api...`, arrancar en `apps/api` con `HOST=0.0.0.0 PORT=3002 node --env-file=../../.env.example dist/server.js`, y usar el 3002 en `.env` y `PARKOS_API_URL=http://127.0.0.1:3002` con el script DEMO.
 4. `pnpm exec node scripts/market-demo.mjs --near <lat,lng>` con la ubicación de prueba. Tras reservar, y otra vez tras subir el comprobante, ejecutar el mismo script con `--approve` y actualizar la pantalla.
 
 ## Desviaciones y decisiones

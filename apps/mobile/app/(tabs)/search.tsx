@@ -66,7 +66,11 @@ export default function Search() {
   }
   const count = rows?.length ?? 0;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
+    // La barra de pestañas ya reserva el borde inferior.
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={{ flex: 1, backgroundColor: t.bg }}
+    >
       <View style={{ flex: 1 }}>
         <MapView
           ref={map}

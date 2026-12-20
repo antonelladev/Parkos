@@ -27,7 +27,8 @@ export function money(value: string) {
   const n = BigInt(value);
   return (
     'Bs ' +
-    new Intl.NumberFormat('es-BO').format(n / 100n) +
+    // Hermes (Android) no acepta BigInt en Intl.
+    new Intl.NumberFormat('es-BO').format(Number(n / 100n)) +
     ',' +
     String(n % 100n).padStart(2, '0')
   );

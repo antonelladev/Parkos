@@ -1,0 +1,28 @@
+# Demo pública gratuita de Parkos (plan Free de Render): web y API en un solo servicio.
+# El servicio se duerme tras 15 minutos sin visitas; la primera carga tarda cerca de un minuto.
+services:
+  - type: web
+    name: parkos-demo
+    runtime: node
+    plan: free
+    region: virginia
+    branch: main
+    autoDeploy: true
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm build
+    startCommand: node scripts/serve.mjs
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SUPABASE_URL
+        value: https://dnpcyabskvdjftzrrudm.supabase.co
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        value: https://dnpcyabskvdjftzrrudm.supabase.co
+      # Clave pública (publishable): puede ir en el navegador.
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        value: sb_publishable_1uT7m2uiZHGMSGESNIhaDw_2nKWU1JF
+      - key: SIMULATED_PROVIDER_SECRET
+        generateValue: true
+      # Secreto: se escribe en el panel de Render (ver docs/DEPLOY.md).
+      - key: DATABASE_URL
+        sync: false

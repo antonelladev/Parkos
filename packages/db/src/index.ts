@@ -9,8 +9,20 @@ export function connect(url: string) {
 
 export { localUrls } from './local.js';
 export type Transaction = postgres.TransactionSql;
+// Fuera de la máquina local la conexión exige TLS.
+function tls(url: string) {
+  const host = new URL(url).hostname;
+  return ['127.0.0.1', 'localhost', '[::1]'].includes(host)
+    ? false
+    : ('require' as const);
+}
 export function userDatabase(url: string, max = 10) {
-  const client = postgres(url, { max, connect_timeout: 5, onnotice: () => {} });
+  const client = postgres(url, {
+    max,
+    connect_timeout: 5,
+    onnotice: () => {},
+    ssl: tls(url),
+  });
   function withUser<T>(
     claims: { sub: string; role: 'authenticated' },
     fn: (tx: Transaction) => Promise<T>,

@@ -7,7 +7,8 @@ export const config = z
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).refine((s) => {
       if (!URL.canParse(s)) return false;
       const u = new URL(s);
-      return u.username === 'parkos_api' && !u.search;
+      // Supavisor (pooler de Supabase) exige el usuario parkos_api.<ref del proyecto>.
+      return /^parkos_api(\.[a-z0-9]{20})?$/.test(u.username) && !u.search;
     }),
     SUPABASE_URL: z
       .url({ protocol: /^https?$/ })

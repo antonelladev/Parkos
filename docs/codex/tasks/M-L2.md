@@ -62,6 +62,19 @@ Configuración: `apps/mobile/.env.example` con `EXPO_PUBLIC_API_URL`, `EXPO_PUBL
 
 Lógica pura (filtros, armado del período, formato de dinero, traducción de errores, cliente HTTP) en `apps/mobile/src/lib` con pruebas de Vitest. Scripts `lint`, `typecheck` y `test` para que turbo los ejecute; **no** agregues `build` de la app a turbo.
 
+## Pendientes del M-L1 que entran en este lote
+
+- Registro de entradas que respeta reservas (sección API, arriba).
+- Ningún **miembro** de la organización dueña (no solo el dueño) puede reservar sus publicaciones: 409 `own_listing`.
+- Evento `booking.expired`: actor de sistema explícito (sin `auth.uid()`), documentado en `docs/EVENTS.md`.
+- Vencimiento perezoso: además de al reservar, al leer listados y detalles las solicitudes vencidas se guardan como `expired` (o se presentan así de forma consistente); nunca se muestra `requested` con `expiresAt` pasado.
+- Paginación por cursor (`limit` ≤ 50, `before`) en `GET /v1/marketplace/bookings` y `GET /v1/organizations/:orgId/bookings`.
+- Queda para L3: que el dueño vea quién solicita.
+
+## Diseño
+
+La app sigue `docs/design/MOBILE_DRIVER.md` (pantallas, textos, estados y estilo D7). Es parte del contrato: textos exactos, vocabulario, estados vacíos y de error, y capturas en el HANDOFF.
+
 ## Datos de demostración
 
 `scripts/market-demo.mjs` (como `demo-day.mjs`, contra la base local; no borra nada): crea un dueño DEMO con 3 publicaciones publicadas cerca de `--near lat,lng`, con horario amplio, plazas, tarifa y un QR de pago de muestra rotulado "DEMO, no pagar". Con `--approve`, confirma las reservas y acepta los comprobantes pendientes de esas publicaciones (hace de dueño mientras no exista L3). Imprime qué hizo.

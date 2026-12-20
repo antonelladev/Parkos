@@ -6,6 +6,8 @@ _Última actualización: 2026-12-20 · por Claude_
 
 **Fase 2 — Operación diaria completa (lotes 1 a 3 fusionados).** Nuevo frente aprobado: marketplace y app Android (lotes M-L0 a M-L6). Revisión de seguridad y recorrido de un día completo en el PR #14. Sin despliegues ni gastos.
 
+**M-L2 listo para revisión** en `codex/M-L2-driver-app`, verificado en la Mac. Falta probar la app en un teléfono. Ver `docs/HANDOFF.md`.
+
 ## Dónde vive el trabajo
 
 | Qué                            | Dónde                                                                                                                  |
@@ -55,6 +57,7 @@ _Última actualización: 2026-12-20 · por Claude_
 | Seguridad: tablas cerradas a la API de datos de Supabase + recorrido de un día (`scripts/demo-day.mjs`) | #14 | En la Mac (Node 24.18): estáticas, unitarias 54/54, integración 12/12, migración sin cambio de filas, recorrido 10/10 etapas; E2E en CI |
 | Propuesta del marketplace, ADR-0005 y paquete M-L1 | — | Revisión documental; sin código |
 | M-L1 Marketplace: publicaciones, horarios, búsqueda y reservas (API) | #17 | En la Mac: estáticas, unitarias 57/57, integración 12/12, `migration up` sin pérdida de filas; E2E y build no ejecutados |
+| M-L2 App del conductor, pago con comprobante, entrada y salida | — | En la Mac: estáticas, unitarias 73/73, integración 12/12 (api tras corregir la paginación), `migration up` sin pérdida de filas, bundle de Android y expo-doctor 20/20; sin E2E, build ni prueba en teléfono |
 
 ## Riesgos y pendientes de seguridad (antes de publicar)
 
@@ -87,4 +90,4 @@ _Última actualización: 2026-12-20 · por Claude_
 
 1. Propietaria: fusionar el PR de despliegue y seguir los 5 pasos de `docs/DEPLOY.md` (contraseña de `parkos_api`, confirmación de correo, Data API, Render, Site URL).
 2. Claude: con la dirección de Render, apuntar `parkos.antonella.cloud` en Cloudflare y probar el día completo contra la demo.
-3. Marketplace: fusionar M-L1 y redactar M-L2 (app del conductor con Expo), que debe resolver que el registro de entradas respete las reservas. En paralelo, preparar las entrevistas del M-L0.
+3. Marketplace: revisar M-L2, probarlo en Expo Go con capturas y abrir el PR. En paralelo, preparar las entrevistas del M-L0.

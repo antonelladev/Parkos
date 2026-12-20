@@ -104,6 +104,9 @@ async function reserve(sql: Transaction, req: FastifyRequest) {
  returning id,status,is_demo as demo,expires_at as "expiresAt"`;
   return { ...booking, quote };
 }
+function bookingState(sql: Transaction) {
+  return sql`app.booking_title(id) title,case when status='requested' and expires_at<=clock_timestamp() then 'expired' else status end as status`;
+}
 async function bookings(
   sql: Transaction,
   req: FastifyRequest,
@@ -112,11 +115,23 @@ async function bookings(
 ) {
   const scope = org ? sql`organization_id=${org}` : sql`driver_id=auth.uid()`;
   if (!decision) {
+    const { limit, before } = parse(c.bookingQuery, req.query);
+    const [time, key] = before?.split('|') ?? [];
+    const older = before
+      ? sql`and (created_at,id)<(${time!}::text::timestamptz,${key!}::uuid)`
+      : sql``;
+
     const rows =
-      await sql`select id,listing_id as "listingId",space_id as "spaceId",status,lower(period) as "from",upper(period) as "to",expires_at as "expiresAt",
+      await sql`select id,to_char(created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')||'|'||id::text as cursor,
+ final_cents::text "finalCents",(select p.status from booking_payments p where p.organization_id=bookings.organization_id and p.booking_id=bookings.id order by p.kind desc limit 1) "paymentStatus",
+ (select p.kind from booking_payments p where p.organization_id=bookings.organization_id and p.booking_id=bookings.id order by p.kind desc limit 1) "paymentKind",
+ checked_in_at "checkedInAt",checked_out_at "checkedOutAt",listing_id as "listingId",space_id as "spaceId",${bookingState(sql)},lower(period) as "from",upper(period) as "to",expires_at as "expiresAt",
  jsonb_build_object('amountCents',quoted_cents::text,'currency',currency) quote,is_demo demo,
- ${org ? sql`null` : sql`app.booking_location(id)`} as location from bookings where ${scope} order by created_at desc`;
-    return rows.map((r) => c.booking.parse({ ...r, ...r.location }));
+ ${org ? sql`null` : sql`app.booking_location(id)`} as location from bookings where ${scope} ${older} order by created_at desc,id desc limit ${limit + 1}`;
+    return c.bookingPage.parse({
+      items: rows.slice(0, limit).map((r) => ({ ...r, ...r.location })),
+      nextBefore: rows.length > limit ? rows[limit - 1]!.cursor : null,
+    });
   }
   const { id } = parse(z.object({ id: z.uuid() }), req.params);
   const [target] =
@@ -126,10 +141,176 @@ async function bookings(
   const [row] =
     await sql`update bookings set status=${decision} where ${scope} and id=${id}
  and ((status='requested' and expires_at>clock_timestamp()) or (status='confirmed' and ${decision}::text='cancelled'))
- and (${decision}::text<>'cancelled' or lower(period)>clock_timestamp()) returning id,status,is_demo demo`;
+ and checked_in_at is null and (${decision}::text<>'cancelled' or lower(period)>clock_timestamp()) returning id,status,is_demo demo`;
   if (!row) throw new Conflict('booking_state');
   return row;
 }
+export function decodeImage(body: unknown, qr = false) {
+  const { mime, base64 } = parse(c.paymentImage, body);
+  const bytes = Buffer.from(base64, 'base64');
+  if (bytes.length > (qr ? 1048576 : 1572864)) throw new Failure(413);
+  const magic = Buffer.from(
+    mime === 'image/png' ? '89504e470d0a1a0a' : 'ffd8ff',
+    'hex',
+  );
+  if (!bytes.subarray(0, magic.length).equals(magic)) throw new Failure(400);
+  return { bytes, mime };
+}
+function image(row?: Record<string, unknown>) {
+  if (!row?.image) throw new Failure(404);
+  return c.imageResponse.parse({
+    base64: Buffer.from(row.image as Uint8Array).toString('base64'),
+    mime: row.mime,
+    demo: row.demo,
+  });
+}
+async function ownerPayment(
+  sql: Transaction,
+  org: string,
+  req: FastifyRequest,
+) {
+  const { facilityId, id, kind } = parse(
+    z.object({
+      facilityId: z.uuid().optional(),
+      id: z.uuid().optional(),
+      kind: c.paymentKind.optional(),
+    }),
+    req.params,
+  );
+  if (facilityId) {
+    if (req.method === 'GET' || req.method === 'HEAD')
+      return image(
+        (
+          await sql`select image,mime,is_demo demo from payment_qr_codes where organization_id=${org} and facility_id=${facilityId}`
+        )[0],
+      );
+    const { bytes, mime } = decodeImage(req.body, true);
+    const [row] =
+      await sql`insert into payment_qr_codes(organization_id,facility_id,image,mime,is_demo)
+ select organization_id,id,${bytes},${mime},is_demo from facilities where organization_id=${org} and id=${facilityId}
+ on conflict(organization_id,facility_id) do update set image=excluded.image,mime=excluded.mime,updated_at=now() returning facility_id id,is_demo demo`;
+    if (!row) throw new Failure(404);
+    return row;
+  }
+  if (!id || !kind) throw new Failure(400);
+  const scope = sql`organization_id=${org} and booking_id=${id} and kind=${kind}`;
+  if (req.method === 'GET' || req.method === 'HEAD')
+    return image(
+      (
+        await sql`select proof image,proof_mime mime,is_demo demo from booking_payments where ${scope}`
+      )[0],
+    );
+  const [b] =
+    await sql`select status from bookings where organization_id=${org} and id=${id} for update`;
+  if (!b) throw new Failure(404);
+  if (b.status !== 'confirmed') throw new Conflict('booking_state');
+  const status = req.routeOptions.url?.endsWith('/accept')
+    ? 'accepted'
+    : 'rejected';
+  const [row] =
+    await sql`update booking_payments set status=${status} where ${scope} and status='submitted' returning id,status,is_demo demo`;
+  if (!row) throw new Conflict('payment_state');
+  return row;
+}
+export function settlement(
+  rate: Record<string, unknown>,
+  from: Date,
+  to: Date,
+  now: Date,
+  quoted: string,
+) {
+  const finalCents = price(rate, {
+    from: from.toISOString(),
+    to: (now > to ? now : to).toISOString(),
+  }).amountCents;
+  return { finalCents, excess: String(BigInt(finalCents) - BigInt(quoted)) };
+}
+async function driver(sql: Transaction, req: FastifyRequest) {
+  const { id, kind } = parse(
+    z.object({ id: z.uuid(), kind: c.paymentKind.optional() }),
+    req.params,
+  );
+  const own = sql`id=${id} and driver_id=auth.uid()`;
+  const [b] =
+    await sql`select id,listing_id "listingId",space_id "spaceId",organization_id,${bookingState(sql)},lower(period) "from",upper(period) "to",expires_at "expiresAt",
+ jsonb_build_object('amountCents',quoted_cents::text,'currency',currency) quote,is_demo demo,app.booking_location(id) location,
+ checked_in_at "checkedInAt",checked_out_at "checkedOutAt",final_cents::text "finalCents" from bookings where ${own} ${req.method === 'GET' || req.method === 'HEAD' ? sql`` : sql`for update`}`;
+  if (!b) throw new Failure(404);
+  const scope = sql`organization_id=${b.organization_id} and booking_id=${id}`;
+  const path = req.routeOptions.url!;
+  if (path.endsWith('/:id')) {
+    const payments =
+      await sql`select kind,status,amount_cents::text "amountCents",currency,is_demo demo from booking_payments where ${scope} order by kind`;
+    return c.bookingDetail.parse({
+      ...b,
+      ...b.location,
+      payments,
+      overtime: payments.find((p) => p.kind === 'overtime'),
+    });
+  }
+  if (b.status !== 'confirmed') throw new Conflict('booking_state');
+  if (path.endsWith('/payment-qr')) {
+    const [qr] = await sql`select * from app.driver_qr(${id})`;
+    if (!qr) throw new Conflict('payment_qr_missing');
+    return image(qr);
+  }
+  if (kind) {
+    const { bytes, mime } = decodeImage(req.body);
+    const [row] =
+      await sql`update booking_payments set proof=${bytes},proof_mime=${mime},status='submitted' where ${scope} and kind=${kind} and status in ('pending','rejected') returning id,status,is_demo demo`;
+    if (!row) throw new Conflict('payment_state');
+    return row;
+  }
+  const now: Date = (await sql`select clock_timestamp() observed`)[0]!.observed;
+  if (path.endsWith('/check-in')) {
+    const q = parse(c.arrival, req.body);
+    if (b.checkedInAt) throw new Conflict('booking_state');
+    if (
+      !(
+        await sql`select id from booking_payments where ${scope} and kind='booking' and status='accepted'`
+      ).length
+    )
+      throw new Conflict('payment_not_accepted');
+    if (+now < +b.from - 900000) throw new Conflict('too_early');
+    if (now >= b.to) throw new Conflict('too_late');
+    if (q.accuracyM > 100) throw new Conflict('low_accuracy');
+    const rad = Math.PI / 180;
+    const distance =
+      12742000 *
+      Math.asin(
+        Math.min(
+          1,
+          Math.sqrt(
+            Math.sin(((q.lat - b.location.lat) * rad) / 2) ** 2 +
+              Math.cos(q.lat * rad) *
+                Math.cos(b.location.lat * rad) *
+                Math.sin(((q.lng - b.location.lng) * rad) / 2) ** 2,
+          ),
+        ),
+      );
+    if (distance > 200) throw new Conflict('too_far');
+    await sql`update bookings set checked_in_at=${now},check_in_distance_m=${Math.round(distance)} where ${own}`;
+    return { id, demo: b.demo, checkedInAt: now };
+  }
+  if (!b.checkedInAt || b.checkedOutAt) throw new Conflict('booking_state');
+  const rate = (await sql`select app.driver_rate(${id}) rate`)[0]!.rate;
+  const { finalCents, excess } = settlement(
+    rate,
+    b.from,
+    b.to,
+    now,
+    b.quote.amountCents,
+  );
+  await sql`update bookings set checked_out_at=${now},final_cents=${finalCents} where ${own}`;
+  return {
+    id,
+    demo: b.demo,
+    checkedOutAt: now,
+    finalCents,
+    overtimeCents: excess,
+  };
+}
+
 export function marketplaceRoutes(
   app: FastifyInstance,
   permit: Permission,
@@ -142,6 +323,27 @@ export function marketplaceRoutes(
     base = tenant + '/facilities/:facilityId/listings',
     managed = tenant + '/bookings',
     market = '/v1/marketplace';
+  const qr = tenant + '/facilities/:facilityId/payment-qr',
+    payment = managed + '/:id/payments/:kind';
+  for (const [method, url] of [
+    ['GET', qr],
+    ['PUT', qr],
+    ['GET', payment + '/proof'],
+    ['POST', payment + '/accept'],
+    ['POST', payment + '/reject'],
+  ] as const) {
+    app.route({
+      method,
+      url,
+      ...(method === 'PUT' ? { bodyLimit: 2621440 } : {}),
+      preHandler: permit(
+        url === qr ? 'listings.manage' : 'bookings.manage',
+        (req) => (sql, org) => ownerPayment(sql, org, req),
+      ),
+      handler: async (req, reply) =>
+        reply.code(req.savedStatus ?? 200).send(req.result),
+    });
+  }
   for (const [method, url, decision] of [
     ['POST', base],
     ['PATCH', base + '/:listingId'],
@@ -164,6 +366,11 @@ export function marketplaceRoutes(
     });
   }
   for (const [method, url, effect] of [
+    ['GET', '/bookings/:id', driver],
+    ['GET', '/bookings/:id/payment-qr', driver],
+    ['PUT', '/bookings/:id/payments/:kind/proof', driver],
+    ['POST', '/bookings/:id/check-in', driver],
+    ['POST', '/bookings/:id/check-out', driver],
     ['GET', '/listings', search],
     ['GET', '/listings/:listingId', search],
     ['POST', '/bookings', reserve],
@@ -178,6 +385,7 @@ export function marketplaceRoutes(
     app.route({
       method,
       url: market + url,
+      ...(method === 'PUT' ? { bodyLimit: 2621440 } : {}),
       handler: async (req, reply) => {
         if (method === 'GET') return run(req, (sql) => effect(sql, req));
         const result = await run(req, async (sql) => {

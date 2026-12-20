@@ -9,6 +9,7 @@ import { Failure } from './auth.js';
 import { cash } from './cash.js';
 import type { SimulatedProvider } from './provider.js';
 const conflicts = {
+  ...c.driverErrors,
   listing_incomplete: 'Faltan horarios, plaza activa o tarifa',
   booking_unavailable: 'No hay plaza disponible para ese horario',
   own_listing: 'No puedes reservar tu publicación',
@@ -232,7 +233,7 @@ export function parkingRoutes(
               await sql`select s.id,s.vehicle_type,t.id tariff from spaces s left join lateral
  (select id from tariff_versions where ${scope} and vehicle_type=s.vehicle_type order by version desc limit 1)t on true
  where s.organization_id=${org} and s.facility_id=${f} and s.status=${action === 'repair' ? 'out_of_service' : 'active'}
- and not exists(select from parking_sessions where ${scope} and space_id=s.id and status='open')
+ and not app.space_reserved(${org},s.id) and not exists(select from parking_sessions where ${scope} and space_id=s.id and status='open')
  order by ${action === 'enter' ? sql`t.id is null,` : sql``} random() limit 1`;
             if (!spot) throw new Conflict('no_candidate');
             spaceId = spot.id;
@@ -263,6 +264,12 @@ export function parkingRoutes(
               space.vehicleType !== t.vehicleType
             )
               throw new Conflict('space_unavailable');
+            if (
+              (
+                await sql`select app.space_reserved(${org},${t.spaceId}) reserved`
+              )[0]?.reserved
+            )
+              throw new Conflict('space_reserved');
             if (space.occupied) throw new Conflict('space_occupied');
           }
           const [rate] =

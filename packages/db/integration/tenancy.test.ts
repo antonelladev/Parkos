@@ -85,6 +85,8 @@ function facility(
 const tables = [
   'listings',
   'listing_windows',
+  'booking_payments',
+  'payment_qr_codes',
   'bookings',
   'organizations',
   'permissions',

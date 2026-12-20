@@ -119,6 +119,33 @@ Bajo `/v1/marketplace`, sin membresía:
 - POST `/bookings` recibe listingId, from y to. Devuelve id, status requested, expiresAt, demo y quote. La solicitud vence tras 15 minutos.
 - GET `/bookings` lista las propias. Solo el conductor de una reserva confirmed recibe address, lat y lng exactos. POST `/bookings/:id/cancel` cancela una solicitud vigente o confirmación antes del inicio.
 
+Ambos listados aceptan `limit` (1–50, predeterminado 20) y `before`. Devuelven `{ items, nextBefore }`. Enviar el cursor opaco codificado en la URL hasta recibir null. El orden descendente por `created_at` UTC con microsegundos e `id` usa un límite exclusivo. Cada fila y el detalle incluyen `title`, `checkedInAt` y `checkedOutAt`. En el listado, `finalCents`, `paymentKind` y `paymentStatus` son anulables. Se muestra el pago del exceso cuando existe y el de la reserva en otro caso. Las lecturas muestran `expired` desde el vencimiento.
+
 Con `bookings.manage`, GET `/v1/organizations/:orgId/bookings` lista las reservas de la organización sin ubicación exacta. POST en `/:id/confirm` o `/:id/reject` bajo esa ruta decide una solicitud vigente. Las acciones sin campos admiten un objeto vacío.
 
-Errores 409 específicos: `listing_incomplete` si faltan requisitos de publicación, `booking_unavailable` sin disponibilidad, `own_listing` para el dueño y `booking_state` por transición inválida o cambio incompatible con reservas. Los duplicados devuelven conflict. Los datos inválidos devuelven 400, la falta de permiso de un miembro 403 y los recursos ajenos o detalles no disponibles 404.
+Errores 409 específicos: `listing_incomplete` si faltan requisitos de publicación, `booking_unavailable` sin disponibilidad, `own_listing` para cualquier miembro de la organización dueña y `booking_state` por transición inválida o cambio incompatible con reservas. Los duplicados devuelven conflict. Los datos inválidos devuelven 400, la falta de permiso de un miembro 403 y los recursos ajenos o detalles no disponibles 404.
+
+## M-L2 · Pagos y visitas del conductor
+
+Autenticación Bearer en todas las rutas. Cada escritura requiere `Idempotency-Key` y devuelve 201. Repetir el mismo intento con su clave y cuerpo recupera la respuesta original. GET devuelve 200. El recurso ajeno produce 404 y el miembro sin permiso recibe 403. Los importes son cadenas de centavos y la moneda es ISO. Las respuestas identifican datos de muestra con `demo: true`.
+
+En la tabla, `F` representa `/v1/organizations/:orgId/facilities/:facilityId`, `P` representa `/v1/organizations/:orgId/bookings/:id/payments/:kind` y `B` representa `/v1/marketplace/bookings/:id`. Los valores de `kind` son `booking` y `overtime`.
+
+| Método y ruta                | Acceso y efecto                                                                                                                                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PUT / GET `F/payment-qr`     | `listings.manage`. Reemplaza o devuelve el QR de la instalación.                                                                                                                                   |
+| GET `B`                      | Conductor titular. Detalle del listado más `payments` sin imágenes, `checkedInAt`, `checkedOutAt`, `finalCents` y el pago `overtime` si existe.                                                    |
+| GET `B/payment-qr`           | Solo titular con reserva confirmada. Devuelve 409 `payment_qr_missing` si falta el QR.                                                                                                             |
+| PUT `B/payments/:kind/proof` | Titular confirmado. Adjunta el comprobante pendiente o sustituye el rechazado.                                                                                                                     |
+| GET `P/proof`                | `bookings.manage`. Devuelve la imagen o 404 si falta.                                                                                                                                              |
+| POST `P/accept` o `P/reject` | `bookings.manage`. Decide un comprobante en revisión.                                                                                                                                              |
+| POST `B/check-in`            | Titular confirmado. Recibe `{lat,lng,accuracyM}`. Exige pago inicial aceptado y hora en [inicio − 15 min, fin). Máximo 200 m de distancia y 100 m de incertidumbre.                                |
+| POST `B/check-out`           | Titular con entrada registrada. Devuelve `checkedOutAt`, `finalCents` y `overtimeCents`. Calcula desde el inicio hasta el mayor entre fin y hora del servidor, con la versión de tarifa reservada. |
+
+Las imágenes usan JSON con `mime` y `base64` sin prefijo de URI. El servidor comprueba la firma PNG o JPEG y rechaza la discrepancia con 400. Límite de cuerpo de 2,5 MiB en ambos PUT, 1 MiB de QR y 1,5 MiB de comprobante decodificados. El exceso devuelve 413. La escritura devuelve identificador y marca demo, sin guardar la imagen en la respuesta idempotente.
+
+Los conflictos 409 distinguen `booking_state`, `payment_state`, `payment_not_accepted`, `too_early`, `too_late`, `too_far` y `low_accuracy`. Tras entrar se bloquea la cancelación. En mostrador, asignar una plaza confirmada dentro de la misma ventana devuelve 409 `space_reserved`. El simulador la omite. Las sesiones sin plaza siguen sin asignación.
+
+La búsqueda muestra una ubicación aproximada. Solo el titular confirmado recibe la dirección exacta y el QR en el flujo del conductor. Las coordenadas de entrada se usan en memoria y solo se persiste la distancia redondeada. Ni imágenes ni ubicación forman parte de auditoría o eventos.
+
+Para pruebas con teléfono, `HOST` configura la escucha del API. Por defecto vale `127.0.0.1`. Usar `HOST=0.0.0.0` únicamente en una red local de confianza y usar la IP de la Mac en el teléfono.

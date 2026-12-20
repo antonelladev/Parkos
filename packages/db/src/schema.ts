@@ -369,6 +369,10 @@ export const bookings = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true })
       .default(sql`clock_timestamp()+interval '15 minutes'`)
       .notNull(),
+    checkedInAt: timestamp('checked_in_at', { withTimezone: true }),
+    checkedOutAt: timestamp('checked_out_at', { withTimezone: true }),
+    checkInDistanceM: integer('check_in_distance_m'),
+    finalCents: bigint('final_cents', { mode: 'bigint' }),
     quotedCents: money('quoted_cents'),
     currency: char({ length: 3 }).notNull(),
     tariffVersionId: uuid('tariff_version_id').notNull(),
@@ -387,6 +391,7 @@ export const bookings = pgTable(
       t.status,
       t.expiresAt,
     ),
+    unique().on(t.organizationId, t.id),
     index('booking_driver').on(t.driverId),
     ...(
       [
@@ -405,5 +410,49 @@ export const bookings = pgTable(
         ],
       }),
     ),
+  ],
+).enableRLS();
+const binary = customType<{ data: Uint8Array }>({ dataType: () => 'bytea' });
+export const paymentQrCodes = pgTable(
+  'payment_qr_codes',
+  {
+    organizationId: organizationId(),
+    facilityId: uuid('facility_id').notNull(),
+    image: binary('image').notNull(),
+    mime: text().notNull(),
+    isDemo: boolean('is_demo').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.organizationId, t.facilityId] }),
+    facilityFk(t),
+  ],
+).enableRLS();
+export const bookingPayments = pgTable(
+  'booking_payments',
+  {
+    id: id(),
+    organizationId: organizationId(),
+    bookingId: uuid('booking_id').notNull(),
+    kind: text().notNull(),
+    amountCents: money('amount_cents'),
+    currency: char({ length: 3 }).notNull(),
+    status: text().default('pending').notNull(),
+    proof: binary('proof'),
+    proofMime: text('proof_mime'),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    decidedBy: uuid('decided_by').references(() => users.id),
+    isDemo: boolean('is_demo').notNull(),
+  },
+  (t) => [
+    unique().on(t.bookingId, t.kind),
+    index('booking_payments_scope').on(t.organizationId, t.bookingId),
+    foreignKey({
+      columns: [t.organizationId, t.bookingId],
+      foreignColumns: [bookings.organizationId, bookings.id],
+    }),
   ],
 ).enableRLS();

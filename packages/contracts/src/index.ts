@@ -61,6 +61,14 @@ export const apiError = z.object({
       'booking_unavailable',
       'own_listing',
       'booking_state',
+      'payment_qr_missing',
+      'payment_state',
+      'too_early',
+      'too_late',
+      'too_far',
+      'payment_not_accepted',
+      'low_accuracy',
+      'space_reserved',
       'already_closed',
       'shift_open',
       'shift_required',
@@ -334,6 +342,9 @@ export const marketListing = z.strictObject({
 export const booking = z
   .object({
     id: z.uuid(),
+    title: listingFields.title,
+    checkedInAt: z.coerce.date().nullable(),
+    checkedOutAt: z.coerce.date().nullable(),
     listingId: z.uuid(),
     spaceId: z.uuid(),
     status: z.enum([
@@ -357,3 +368,60 @@ export const booking = z
       v.status === 'confirmed' ||
       (v.address === undefined && v.lat === undefined && v.lng === undefined),
   );
+
+export const driverErrors = {
+  payment_qr_missing: 'El dueño aún no cargó su QR',
+  payment_state: 'El pago ya cambió de estado',
+  too_early: 'Aún no abre el ingreso',
+  too_late: 'Terminó el período',
+  too_far: 'Acércate a menos de 200 m',
+  payment_not_accepted: 'Falta la aprobación del pago',
+  low_accuracy: 'Mejora la precisión del GPS',
+  space_reserved: 'La plaza está reservada',
+};
+export const paymentKind = z.enum(['booking', 'overtime']);
+export const paymentImage = z.strictObject({
+  mime: z.enum(['image/png', 'image/jpeg']),
+  base64: z.base64().min(4),
+});
+export const imageResponse = paymentImage.extend({ demo: z.boolean() });
+export const arrival = z.strictObject({
+  ...locationFields,
+  accuracyM: z.number().nonnegative(),
+});
+export const bookingPayment = quote.extend({
+  kind: paymentKind,
+  status: z.enum(['pending', 'submitted', 'rejected', 'accepted']),
+  demo: z.boolean(),
+});
+export const bookingDetail = booking.safeExtend({
+  payments: bookingPayment.array(),
+  checkedInAt: z.coerce.date().nullable(),
+  checkedOutAt: z.coerce.date().nullable(),
+  finalCents: cents.nullable(),
+  overtime: bookingPayment.optional(),
+});
+export const driverResult = z.object({ id: z.uuid(), demo: z.boolean() });
+
+const cursor = z.string().refine((value) => {
+  const parts = value.split('|');
+  return (
+    parts.length === 2 &&
+    z.iso.datetime({ precision: 6 }).safeParse(parts[0]).success &&
+    z.uuid().safeParse(parts[1]).success
+  );
+});
+export const bookingQuery = z.strictObject({
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  before: cursor.optional(),
+});
+export const bookingPage = z.strictObject({
+  items: booking
+    .safeExtend({
+      finalCents: cents.nullable(),
+      paymentStatus: bookingPayment.shape.status.nullable(),
+      paymentKind: paymentKind.nullable(),
+    })
+    .array(),
+  nextBefore: cursor.nullable(),
+});

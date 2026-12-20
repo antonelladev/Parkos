@@ -6,4 +6,7 @@ const app = createApp(settings.data);
 process.once('SIGTERM', async () => {
   await app.close();
 });
-await app.listen({ port: settings.data.PORT, host: '127.0.0.1' });
+await app.listen({
+  port: settings.data.PORT,
+  host: process.env.HOST || '127.0.0.1',
+});

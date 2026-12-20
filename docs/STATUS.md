@@ -47,6 +47,7 @@ _Última actualización: 2026-12-20 · por Claude_
 | P1-07 Outbox transaccional y worker                                               | #9  | test 44, integración 3/3 (2 workers × 200 eventos, reinicio, 10 intentos), E2E 3/3                                                     |
 | P2-L1 Plazas, tarifas, entradas y salidas                                         | #10 | Estáticas e integración en la Mac; E2E en CI                                                                                           |
 | P2-L2 Cobro en efectivo, QR simulado, apertura y cierre de caja                   | #11 | En la Mac: estáticas, unitarias 48/48, integración 11/11, migración con `migration up`; E2E en CI                                      |
+| UX: guía "siguiente paso", ayudas y navegación por pasos (sobre #11)              | PR  | En la nube (Node 22): formato, lint, tipos, unitarias 51/51 y build; E2E en CI. Sin cambios de datos ni de cobro                       |
 
 ## Riesgos y pendientes de seguridad (antes de publicar)
 

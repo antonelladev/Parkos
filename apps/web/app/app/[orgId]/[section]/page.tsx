@@ -3,6 +3,13 @@ import * as c from '@parkos/contracts';
 import { apiFetch, organization, facilityPath } from '../../../../lib/api';
 import { Parking } from '../../../parking';
 import { Alert } from '@parkos/ui';
+import { Guide } from '../../../guide';
+const titles = {
+  caja: 'Caja',
+  consola: 'Consola',
+  tarifas: 'Tarifas',
+  plazas: 'Plazas',
+};
 export default async function Page({
   params,
   searchParams,
@@ -30,10 +37,18 @@ export default async function Page({
     if (q.facility) notFound();
     return (
       <>
-        <h1>Sin instalaciones</h1>
-        <a className="link" href={'/app/' + orgId + '/instalaciones'}>
-          Ver instalaciones
-        </a>
+        <h1>{titles[section]}</h1>
+        <Guide
+          section={section}
+          orgId={orgId}
+          state={{
+            role: org.current.role,
+            facility: false,
+            spaces: false,
+            rates: false,
+            shift: null,
+          }}
+        />
       </>
     );
   }
@@ -45,7 +60,7 @@ export default async function Page({
   );
   if (section === 'caja' && !collect) return <Alert>Sin permiso</Alert>;
   const [shift, unpaid, closures] = await Promise.all([
-    collect && (section === 'caja' || section === 'consola')
+    collect
       ? apiFetch(path + '/shifts/current', c.currentShift.nullable())
       : null,
     collect && section === 'consola'
@@ -61,14 +76,11 @@ export default async function Page({
     (closures && !closures.ok)
   )
     return <Alert>Sin permiso</Alert>;
-  const spaces =
-    section === 'caja' || section === 'tarifas'
-      ? null
-      : await apiFetch(path + '/spaces', c.space.array());
-  const rates =
-    section === 'caja' || section === 'plazas'
-      ? null
-      : await apiFetch(path + '/tariffs', c.tariff.array());
+  // Plazas y tarifas se leen en todas las secciones para la guía de pasos.
+  const [spaces, rates] = await Promise.all([
+    apiFetch(path + '/spaces', c.space.array()),
+    apiFetch(path + '/tariffs', c.tariff.array()),
+  ]);
   const sessions =
     section === 'consola'
       ? await apiFetch(
@@ -76,14 +88,25 @@ export default async function Page({
           c.parkingSession.array(),
         )
       : null;
-  if (
-    (spaces && !spaces.ok) ||
-    (rates && !rates.ok) ||
-    (sessions && !sessions.ok)
-  )
+  if (!spaces.ok || !rates.ok || (sessions && !sessions.ok))
     return <Alert>Sin permiso</Alert>;
   return (
     <Parking
+      guide={
+        <Guide
+          section={section}
+          orgId={orgId}
+          facilityId={facility.id}
+          state={{
+            role: org.current.role,
+            facility: true,
+            spaces: spaces.data.length > 0,
+            rates: rates.data.length > 0,
+            shift: shift ? shift.data !== null : null,
+            unpaid: unpaid?.data.length,
+          }}
+        />
+      }
       key={facility.id + section + plate}
       {...{ section, facility, plate }}
       facilities={list.data}
@@ -91,8 +114,8 @@ export default async function Page({
       unpaid={unpaid?.data ?? []}
       closures={closures?.data ?? []}
       role={org.current.role}
-      spaces={spaces?.data ?? []}
-      rates={rates?.data ?? []}
+      spaces={spaces.data}
+      rates={rates.data}
       sessions={sessions?.data ?? []}
     />
   );

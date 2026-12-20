@@ -1,8 +1,10 @@
-import { facilities } from '@parkos/contracts';
+import * as c from '@parkos/contracts';
 import { Card, EmptyState, Alert } from '@parkos/ui';
 import { organization, facilityPath, apiFetch } from '../../../../lib/api';
 import { Editor } from '../../../editor';
 import { zoneLabel } from '../../../../lib/display';
+import { Guide } from '../../../guide';
+import { collects } from '../../../../lib/guide';
 export const metadata = { title: 'Instalaciones' };
 export default async function Page({
   params,
@@ -10,11 +12,38 @@ export default async function Page({
   const result = await organization((await params).orgId);
   if (!result) return null;
   const { current } = result;
-  const list = await apiFetch(facilityPath(current.id), facilities);
+  const list = await apiFetch(facilityPath(current.id), c.facilities);
+  // La guía mira la primera instalación; solo lectura.
+  const first = list.ok ? list.data[0] : undefined;
+  const path = first && facilityPath(current.id) + '/' + first.id;
+  const [spaces, rates, shift] = path
+    ? await Promise.all([
+        apiFetch(path + '/spaces', c.space.array()),
+        apiFetch(path + '/tariffs', c.tariff.array()),
+        collects(current.role)
+          ? apiFetch(path + '/shifts/current', c.currentShift.nullable())
+          : null,
+      ])
+    : [null, null, null];
+  const base = '/app/' + current.id + '/';
   return (
     <>
       <p className="text-muted">{current.name}</p>
       <h1>Instalaciones</h1>
+      {list.ok && (
+        <Guide
+          section="instalaciones"
+          orgId={current.id}
+          facilityId={first?.id}
+          state={{
+            role: current.role,
+            facility: !!first,
+            spaces: !!(spaces?.ok && spaces.data.length),
+            rates: !!(rates?.ok && rates.data.length),
+            shift: shift ? shift.ok && shift.data !== null : null,
+          }}
+        />
+      )}
       {!list.ok ? (
         <Alert>Sin permiso</Alert>
       ) : (
@@ -41,6 +70,23 @@ export default async function Page({
                       <dd>{item.currency}</dd>
                     </div>
                   </dl>
+                  <div className="mt-4 flex flex-wrap gap-x-4 border-t border-border pt-2">
+                    {[
+                      ['plazas', 'Plazas'],
+                      ['tarifas', 'Tarifas'],
+                      ...(collects(current.role) ? [['caja', 'Caja']] : []),
+                      ['consola', 'Consola'],
+                    ].map(([slug, label]) => (
+                      <a
+                        key={slug}
+                        className="link"
+                        href={base + slug + '?facility=' + item.id}
+                      >
+                        {label}
+                        <span className="sr-only"> de {item.name}</span>
+                      </a>
+                    ))}
+                  </div>
                 </Card>
               ))
             ) : (

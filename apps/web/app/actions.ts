@@ -85,11 +85,14 @@ export async function createFacility(
   await requireSession();
   const params = orgParams.safeParse({ orgId: form.get('orgId') });
   if (!params.success) notFound();
-  const values = read(form, ['name', 'timezone', 'currency']);
+  const values = read(form, ['name', 'timezone', 'currency', 'isDemo']);
   const key = z.uuidv4().safeParse(form.get('key'));
   if (!key.success)
     return failure('Clave de envío inválida.', crypto.randomUUID(), values);
-  const parsed = newFacility.safeParse(values);
+  const parsed = newFacility.safeParse({
+    ...values,
+    isDemo: form.get('isDemo') === 'on',
+  });
   if (!parsed.success)
     return failure(
       'Revisa el nombre, la zona horaria y la moneda (tres mayúsculas).',

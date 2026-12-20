@@ -60,7 +60,7 @@ export async function cash(
     return c.unpaid
       .array()
       .parse(
-        await sql`select s.id,s.plate,s.amount_cents::text as amount,p.id is not null as pending from parking_sessions s left join payments p on p.organization_id=s.organization_id and p.facility_id=s.facility_id and p.session_id=s.id and p.status in ('pending','succeeded') where s.organization_id=${org} and s.facility_id=${f} and s.status='closed' and s.amount_cents>0 and p.status is distinct from 'succeeded' order by s.exited_at desc limit 100`,
+        await sql`select s.id,s.plate,s.amount_cents::text as amount,p.id is not null as pending from parking_sessions s left join payments p on p.organization_id=s.organization_id and p.facility_id=s.facility_id and p.session_id=s.id and p.status in ('pending','succeeded') where s.organization_id=${org} and s.facility_id=${f} and not s.is_simulated and s.status='closed' and s.amount_cents>0 and p.status is distinct from 'succeeded' order by s.exited_at desc limit 100`,
       );
   if (path.startsWith('payments/')) {
     const { paymentId: id } = parse(
@@ -151,7 +151,7 @@ export async function cash(
   const { sessionId } = parse(z.object({ sessionId: z.uuid() }), req.params);
   const input = parse(c.collect, req.body);
   const [session] =
-    await sql`select status,amount_cents::text as amount from parking_sessions where ${scope} and id=${sessionId}`;
+    await sql`select status,amount_cents::text as amount from parking_sessions where not is_simulated and ${scope} and id=${sessionId}`;
   if (!session) throw new Failure(404);
   if (!shift) throw new Conflict('shift_required');
   const amount: string = session.amount;

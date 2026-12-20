@@ -11,6 +11,7 @@ import { Button, Card, Field, Alert } from '@parkos/ui';
 import type { z } from 'zod';
 import type * as c from '@parkos/contracts';
 import { cashAction, saveParking } from './parking-action';
+import { LivePage } from './live';
 const vehicles = { car: 'Auto', motorcycle: 'Moto', truck: 'Camión' };
 type Vehicle = keyof typeof vehicles;
 const titles = {
@@ -20,6 +21,7 @@ const titles = {
   plazas: 'Plazas',
 };
 const errors: Record<string, string> = {
+  grid_full: 'No hay suficientes celdas libres.',
   conflict: 'Ya existe una plaza con esa etiqueta.',
   space_occupied: 'La plaza está ocupada.',
   space_unavailable: 'La plaza no está disponible.',
@@ -235,6 +237,7 @@ export function Parking({
               {facilities.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name}
+                  {f.isDemo ? ' · DEMO' : ''}
                 </option>
               ))}
             </select>
@@ -244,7 +247,10 @@ export function Parking({
           </span>
         </div>
       ) : (
-        <p className="text-muted">{facility.name}</p>
+        <p className="text-muted">
+          {facility.name}
+          {facility.isDemo ? ' · DEMO' : ''}
+        </p>
       )}
       <h1>{titles[section]}</h1>
       {guide}
@@ -333,6 +339,26 @@ export function Parking({
             </Card>
           )}
           <h2 className="text-xl font-bold">Plazas creadas</h2>
+          {manage && (
+            <LivePage
+              facility={facility}
+              role={role}
+              editor
+              add={() =>
+                send(
+                  'spaces',
+                  {
+                    prefix: draft.prefix,
+                    zone: 'General',
+                    from: draft.from,
+                    count: 1,
+                    vehicleType,
+                  },
+                  'Plaza creada.',
+                )
+              }
+            />
+          )}
           {!spaces.length && <p>Aún no hay plazas.</p>}
           {spaces.length > 0 && manage && (
             <p className={hint}>
@@ -558,8 +584,11 @@ export function Parking({
           {sessions.map((s) => (
             <Card key={s.id} className="grid gap-3 p-5 sm:grid-cols-2">
               <div>
-                <strong>{s.plate}</strong> ·{' '}
-                {spaces.find((p) => p.id === s.spaceId)?.label ?? 'Sin plaza'}
+                <strong>
+                  {s.simulated ? 'SIM · ' : ''}
+                  {s.plate}
+                </strong>{' '}
+                · {spaces.find((p) => p.id === s.spaceId)?.label ?? 'Sin plaza'}
                 <p>
                   {new Date(s.enteredAt).toLocaleString('es-BO', {
                     timeZone: facility.timezone,
@@ -569,7 +598,7 @@ export function Parking({
                 </p>
                 <p>Estimado hasta ahora {money(s.amountCents, s.currency)}</p>
               </div>
-              {operate && (
+              {operate && !s.simulated && (
                 <Button
                   disabled={busy}
                   onClick={() => {

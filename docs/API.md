@@ -89,3 +89,16 @@ Bajo la instalación, con `payments.collect` y clave idempotente en POST. Import
 - POST `/shifts` con `openingFloat`. GET `/shifts/current` devuelve null o el turno propio con cantidades y QR pendientes. POST `/shifts/current/close` recibe `counted` y `note` opcional y devuelve `expected`, `counted` y `difference`. GET `/shifts?status=closed` lista hasta 50 cierres propios o todos con `shifts.read_all`.
 - GET `/sessions/unpaid` lista hasta 100 salidas pendientes. POST `/sessions/:sessionId/payments` recibe `method` cash con `received` o qr_simulated. GET `/payments/:paymentId` consulta el estado. POST en ese recurso con sufijo `/cancel` cancela un QR pendiente y `/simulate-confirmation` genera una confirmación firmada solo fuera de producción.
 - POST público `/v1/providers/simulated/webhook` recibe JSON con eventId, reference y status succeeded. X-Signature contiene HMAC-SHA256 hexadecimal minúsculo del cuerpo crudo con SIMULATED_PROVIDER_SECRET. Sin secreto en producción se deshabilitan webhook y creación de QR. Firma inválida devuelve 401, cancelado 409 y repetición válida 200.
+
+## Plano, simulación y panel
+
+Bajo `/v1/organizations/:orgId/facilities/:facilityId`. Todas las escrituras requieren Idempotency-Key. El alta de instalación acepta `isDemo` (por defecto false). Las sesiones incluyen `simulated`.
+
+- GET `/map` requiere sessions.read. Devuelve isDemo, generatedAt y spaces con id, label, zone, vehicleType, x, y, rotation y state (free, occupied, out_of_service). Solo las ocupadas incluyen since y simulated. Se omiten las placas.
+- PATCH `/spaces/:spaceId/layout` guarda x e y entre 0 y 59 y rotation en grados (0, 90, 180 o 270). Devuelve 201 o 409 cell_taken. DELETE `/spaces/:spaceId` devuelve 204 o 409 space_history. Ambas operaciones requieren spaces.manage. La creación asigna las primeras celdas libres y responde 409 grid_full si el lote no cabe.
+- POST `/simulation/step` requiere spaces.manage y demo (403 demo_required). Recibe action (enter, exit, fault, repair) y devuelve 201 con action, spaceId y simulated verdadero. Elige al azar entre candidatas válidas. Sin candidata devuelve 409 no_candidate y sin tarifa, 409 missing_tariff. La salida usa la versión de entrada. Las sesiones de prueba quedan fuera de cobros y de salidas manuales.
+- GET `/dashboard` requiere dashboard.read (owner, admin, auditor). Hoy es el día calendario en la zona de la instalación. Los importes se expresan como cadenas de centavos en currency.
+
+El porcentaje percent redondea 100 × occupied / active, contando solo plazas activas con sesión abierta sobre todas las activas. Sin activas devuelve null. unassigned cuenta abiertas sin plaza. open y simulation.open separan abiertas reales y simuladas. oldest es la entrada abierta más antigua de ambos grupos o null.
+
+total suma pagos succeeded con confirmed_at hoy, desglosados en cash y qr (proveedor QR simulado del lote 2). simulation.amount suma exclusivamente amount_cents de sesiones simuladas con exited_at hoy y se excluye de total. incidents identifica plazas fuera de servicio, sesiones abiertas más de 24 horas, cierres de hoy con diferencia distinta de cero y QR pendientes creados hace más de 15 minutos.

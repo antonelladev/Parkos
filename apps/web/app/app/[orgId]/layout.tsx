@@ -49,6 +49,7 @@ export default async function Layout({
             )}
             <nav className="grid gap-2">
               <Nav
+                panel={['owner', 'admin', 'auditor'].includes(current.role)}
                 orgId={current.id}
                 cash={['owner', 'admin', 'cashier', 'operator'].includes(
                   current.role,
@@ -57,7 +58,7 @@ export default async function Layout({
               <p className="px-2.5 pt-2 text-xs font-semibold uppercase tracking-wide text-muted">
                 Más adelante
               </p>
-              {['Mapa en vivo', 'Configuración'].map((label) => (
+              {['Configuración'].map((label) => (
                 <span
                   className="flex min-h-11 items-center justify-between text-muted"
                   aria-disabled="true"

@@ -131,6 +131,13 @@ test('M-L1 sobre un tenant poblado, con dos conexiones y RLS real', async (t) =>
     await asUser(owner, async (tx) => {
       await tx`update bookings set status='confirmed' where id=${next.id}`;
     });
+    await migrate('20261225000000_driver.sql');
+    assert.equal(
+      (
+        await sql`select status from booking_payments where booking_id=${next.id} and kind='booking'`
+      )[0]?.status,
+      'pending',
+    );
     assert.equal(await location(winner.driver_id), null);
     assert.equal((await location(other)).address, 'Privada');
   } finally {

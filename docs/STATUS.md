@@ -4,7 +4,7 @@ _Última actualización: 2026-12-20 · por Claude_
 
 ## Fase actual
 
-**Fase 2 — Operación diaria completa (lotes 1 a 3 fusionados).** Revisión de seguridad y recorrido de un día completo en el PR #14. Sin despliegues ni gastos.
+**Fase 2 — Operación diaria completa (lotes 1 a 3 fusionados).** Nuevo frente aprobado: marketplace y app Android (lotes M-L0 a M-L6). Revisión de seguridad y recorrido de un día completo en el PR #14. Sin despliegues ni gastos.
 
 ## Dónde vive el trabajo
 
@@ -21,6 +21,7 @@ _Última actualización: 2026-12-20 · por Claude_
 - D2 Stack: **TypeScript de punta a punta** (ADR-0002, Aceptada).
 - D3 Alcance del MVP: **"Essential vivo"** — operación diaria + mapa en vivo, editor v1 y simulador (DISCOVERY §6).
 - D5 Repo: `antonelladev/parkos` (privado).
+- D9 Marketplace de parqueos con app Android: **aprobado** (2026-12-20). Mismo monolito, app Expo (React Native), sin custodia de fondos en el MVP (ADR-0005, `docs/discovery/MARKETPLACE.md`).
 - pnpm se usa solo dentro del proyecto vía Corepack (sin instalación global en la Mac).
 - Docker Desktop y descarga de imágenes de Supabase en la Mac: aprobado (2026-12-19). ~5 GB de imágenes.
 
@@ -52,6 +53,7 @@ _Última actualización: 2026-12-20 · por Claude_
 
 | P2-L3 Mapa en vivo, editor de plazas, simulador rotulado y panel del dueño | #13 | En la Mac: estáticas, unitarias 54/54, integración 11/11 (ampliada), migración con `migration up` y copia previa; E2E en CI |
 | Seguridad: tablas cerradas a la API de datos de Supabase + recorrido de un día (`scripts/demo-day.mjs`) | #14 | En la Mac (Node 24.18): estáticas, unitarias 54/54, integración 12/12, migración sin cambio de filas, recorrido 10/10 etapas; E2E en CI |
+| Propuesta del marketplace, ADR-0005 y paquete M-L1 | — | Revisión documental; sin código |
 
 ## Riesgos y pendientes de seguridad (antes de publicar)
 
@@ -84,3 +86,4 @@ _Última actualización: 2026-12-20 · por Claude_
 
 1. Propietaria: fusionar el PR de despliegue y seguir los 5 pasos de `docs/DEPLOY.md` (contraseña de `parkos_api`, confirmación de correo, Data API, Render, Site URL).
 2. Claude: con la dirección de Render, apuntar `parkos.antonella.cloud` en Cloudflare y probar el día completo contra la demo.
+3. Marketplace: despachar M-L1 (`docs/codex/tasks/M-L1.md`) a Codex y, en paralelo, preparar las entrevistas del M-L0.

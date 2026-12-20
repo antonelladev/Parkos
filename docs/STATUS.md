@@ -57,6 +57,8 @@ _Última actualización: 2026-12-20 · por Claude_
 | Seguridad: tablas cerradas a la API de datos de Supabase + recorrido de un día (`scripts/demo-day.mjs`) | #14 | En la Mac (Node 24.18): estáticas, unitarias 54/54, integración 12/12, migración sin cambio de filas, recorrido 10/10 etapas; E2E en CI |
 | Propuesta del marketplace, ADR-0005 y paquete M-L1 | — | Revisión documental; sin código |
 | M-L1 Marketplace: publicaciones, horarios, búsqueda y reservas (API) | #17 | En la Mac: estáticas, unitarias 57/57, integración 12/12, `migration up` sin pérdida de filas; E2E y build no ejecutados |
+| M-L2 App del conductor (Expo SDK 58), pagos con comprobante, check-in/out y exceso | #18 | En la Mac: estáticas, unitarias 73/73, integración, `migration up` sin pérdida, `expo export` Android y expo-doctor 20/20; CI verde. **En un teléfono Android real (Expo Go, 2026-12-20): verificado** mapa, búsqueda, reserva, QR y subida de comprobante. **Sin verificar en teléfono:** entrada, salida y cobro del exceso (solo API e integración). E2E y `pnpm build` no ejecutados |
+| Fix: precio en Hermes (BigInt en Intl) y pantalla de error al arrancar | #19 | Falló en el teléfono, no en Node; ahora con prueba que imita Hermes. Verificado en el teléfono |
 | M-L2 App del conductor, pago con comprobante, entrada y salida | — | En la Mac: estáticas, unitarias 73/73, integración 12/12 (api tras corregir la paginación), `migration up` sin pérdida de filas, bundle de Android y expo-doctor 20/20; sin E2E, build ni prueba en teléfono |
 
 ## Riesgos y pendientes de seguridad (antes de publicar)
@@ -90,4 +92,4 @@ _Última actualización: 2026-12-20 · por Claude_
 
 1. Propietaria: fusionar el PR de despliegue y seguir los 5 pasos de `docs/DEPLOY.md` (contraseña de `parkos_api`, confirmación de correo, Data API, Render, Site URL).
 2. Claude: con la dirección de Render, apuntar `parkos.antonella.cloud` en Cloudflare y probar el día completo contra la demo.
-3. Marketplace: revisar M-L2, probarlo en Expo Go con capturas y abrir el PR. En paralelo, preparar las entrevistas del M-L0.
+3. Marketplace: probar entrada, salida y exceso en un teléfono (crear un lugar DEMO cerca de la propietaria), pulir la franja vacía bajo la lista en Buscar y redactar M-L3 (app del dueño, que incluye ver quién solicita y notificar decisiones). En paralelo, preparar las entrevistas del M-L0.

@@ -1,6 +1,6 @@
 # HANDOFF — M-L2 · App del conductor
 
-2026-12-20 · Rama `codex/M-L2-driver-app`. Implementado por Codex en dos rondas (lote, y después diseño y pendientes del M-L1) y verificado en la Mac de la propietaria. Sin PR todavía. El traspaso del M-L1 está en el historial de git.
+2026-12-20 · Rama `codex/M-L2-driver-app`. Implementado por Codex en dos rondas (lote, y después diseño y pendientes del M-L1) y verificado en la Mac de la propietaria. Fusionado en #18; probado en un Android real el 2026-12-20 (búsqueda, reserva, comprobante; faltan entrada, salida y exceso en teléfono). Lección: Hermes no acepta `BigInt` en `Intl`, Node sí; las pruebas unitarias deben imitarlo (#19). Hallazgo visual pendiente: franja vacía entre la lista y las pestañas en Buscar. El traspaso del M-L1 está en el historial de git.
 
 ## Implementado
 

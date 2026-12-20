@@ -26,6 +26,22 @@ it('filtra centavos sin redondeo', () => {
   expect(affordable('9007199254740993', '90071992547409.92')).toBe(false);
   expect(() => affordable('1', '0.001')).toThrow();
 });
+it('da formato al dinero sin pasar BigInt a Intl, como exige Hermes', () => {
+  const real = new Intl.NumberFormat('es-BO');
+  const format = vi.fn((value: number | bigint) => {
+    if (typeof value === 'bigint')
+      throw TypeError('Cannot convert BigInt to number');
+    return real.format(value);
+  });
+  vi.stubGlobal('Intl', {
+    NumberFormat: class {
+      format = format;
+    },
+  });
+  expect(money('600')).toBe('Bs 6,00');
+  expect(money('1234567890')).toBe('Bs 12.345.678,90');
+  expect(format).toHaveBeenCalledTimes(2);
+});
 it('usa la misma clave al reintentar y valida respuesta y error', async () => {
   const result = { id: crypto.randomUUID(), demo: true };
   const fetcher = vi

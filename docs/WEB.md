@@ -29,4 +29,8 @@ El E2E comprueba el cierre con Escape y reutiliza la sesión de operador para in
 
 ## Operación
 
-Plazas permite crear series por zona y cambiar disponibilidad. Tarifas acepta punto o coma decimal y convierte a centavos con BigInt. Los cambios rigen para nuevas entradas. Consola permite asignar una plaza compatible, buscar por prefijo y confirmar la salida. Muestra horas locales, estimaciones al consultar y el total al cerrar. No registra cobros. Las tres vistas permiten elegir instalación y usan la API desde el servidor.
+Plazas permite crear series por zona y cambiar disponibilidad. Tarifas acepta punto o coma decimal y convierte a centavos con BigInt. Los cambios rigen para nuevas entradas. Consola permite asignar una plaza compatible, buscar por prefijo y confirmar la salida. Muestra horas locales, estimaciones al consultar y el total al cerrar. Las vistas permiten elegir instalación y usan la API desde el servidor.
+
+## Caja
+
+Desde Caja se abre el turno propio y se cuenta a ciegas al cerrar. El resultado muestra esperado, contado y sobrante, faltante o cuadre. Dueño y administrador ven los cierres en hora local. Consola permite cobrar salidas pendientes en efectivo con vista previa del vuelto o mediante QR simulado. Actualizar consulta el estado del servidor. Un QR pendiente debe confirmarse o cancelarse antes de cerrar.

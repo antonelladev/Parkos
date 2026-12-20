@@ -48,3 +48,7 @@ Registrar cada Consumer con nombre estable y único junto a mirror en apps/worke
 ## Operación
 
 Cada escritura publica un evento y una auditoría con datos vacíos en la misma transacción. El payload contiene solo el UUID indicado. spaces.created usa facilityId una vez por lote, space.updated usa spaceId, tariff.created usa tariffVersionId y session.opened y session.closed usan sessionId. No se incluyen placas.
+
+## Caja y cobros
+
+`shift.opened` y `shift.closed` llevan shiftId. El cierre agrega expected, counted y difference en cadenas de centavos. `payment.intent_created`, `payment.cancelled` y `payment.succeeded` llevan paymentId y simulated. Sin placas ni notas. La confirmación firmada deduplica eventId y escribe el cambio, auditoría y outbox en una transacción. El actor registrado es el creador de la intención y la confirmación automática carece de request_id.

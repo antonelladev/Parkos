@@ -44,3 +44,33 @@ export async function saveParking(
         : null,
   };
 }
+export async function cashAction(
+  org: string,
+  facility: string,
+  path: string,
+  body: object,
+  key: string,
+) {
+  const base =
+    facilityPath(z.uuid().parse(org)) + '/' + z.uuid().parse(facility) + '/';
+  const [kind, id, action] = path.split('/');
+  if (path === 'shifts')
+    return apiFetch(base + path, c.currentShift, body, key);
+  if (path === 'shifts/current/close')
+    return apiFetch(base + path, c.closure, body, key);
+  const resource = z.uuid().parse(id);
+  if (kind === 'sessions' && action === 'payments')
+    return apiFetch(
+      base + 'sessions/' + resource + '/payments',
+      c.payment,
+      body,
+      key,
+    );
+  if (kind === 'payments') {
+    const url = base + 'payments/' + resource;
+    if (!action) return apiFetch(url, c.payment);
+    if (action === 'cancel' || action === 'simulate-confirmation')
+      return apiFetch(url + '/' + action, c.payment, body, key);
+  }
+  throw Error('Ruta inválida');
+}

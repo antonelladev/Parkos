@@ -64,6 +64,9 @@ jobs:
         run: pnpm test:integration
       - run: pnpm --filter @parkos/web exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+      - name: Mostrar el estado de la página en fallos de E2E
+        if: failure()
+        run: cat apps/web/.turbo/test-results/*/error-context.md || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:

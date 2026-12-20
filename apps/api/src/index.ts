@@ -1,3 +1,5 @@
+import { SimulatedProvider } from './provider.js';
+import { confirm } from './cash.js';
 import { parkingRoutes, Conflict } from './parking.js';
 import { z } from 'zod';
 import { observe, requireKey, createOnce, InProgress } from './hardening.js';
@@ -24,7 +26,12 @@ function input<T>(schema: z.ZodType<T>, value: unknown) {
   if (!result.success) throw new Failure(400);
   return result.data;
 }
-function routes(app: FastifyInstance, db: ReturnType<typeof userDatabase>) {
+function routes(
+  app: FastifyInstance,
+  db: ReturnType<typeof userDatabase>,
+  provider: SimulatedProvider | undefined,
+  dev: boolean,
+) {
   function run<T>(req: FastifyRequest, fn: (tx: Transaction) => Promise<T>) {
     return db.withUser({ sub: req.auth.userId, role: 'authenticated' }, fn);
   }
@@ -100,7 +107,7 @@ function routes(app: FastifyInstance, db: ReturnType<typeof userDatabase>) {
       });
     };
   }
-  parkingRoutes(app, path, requirePermission);
+  parkingRoutes(app, path, requirePermission, provider, dev);
   app.decorateRequest('result', null);
   app.get(
     path,
@@ -157,6 +164,26 @@ export function createApp(options: Config, stream?: Writable) {
     logController: new Fastify.LogController({ disableRequestLogging: true }),
   });
   observe(app);
+  const dev = (c.NODE_ENV ?? process.env.NODE_ENV) !== 'production';
+  const secret =
+    c.SIMULATED_PROVIDER_SECRET || (dev ? 'parkos-development' : undefined);
+  const provider = secret ? new SimulatedProvider(secret) : undefined;
+  if (provider)
+    app.register(async (scope) => {
+      scope.removeContentTypeParser('application/json');
+      scope.addContentTypeParser(
+        'application/json',
+        { parseAs: 'buffer' },
+        (_req, body, done) => done(null, body),
+      );
+      scope.post('/v1/providers/simulated/webhook', async (req) => {
+        const event = provider.verifyWebhook(
+          req.body as Buffer,
+          req.headers['x-signature'],
+        );
+        return db.client.begin(async (sql) => confirm(sql, event));
+      });
+    });
   app.addHook('onClose', async () => {
     await db.client.end({ timeout: 5 });
   });
@@ -226,7 +253,7 @@ export function createApp(options: Config, stream?: Writable) {
   app.register(async (scope) => {
     await auth(scope, c);
     scope.addHook('onRequest', requireKey);
-    routes(scope, db);
+    routes(scope, db, provider, dev);
   });
   return app;
 }

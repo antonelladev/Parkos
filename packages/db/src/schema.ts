@@ -210,3 +210,99 @@ export const parkingSessions = pgTable(
     ),
   ],
 ).enableRLS();
+const locationColumns = () => ({
+  id: id(),
+  organizationId: organizationId(),
+  facilityId: uuid('facility_id').notNull(),
+});
+const instant = (name: string) => timestamp(name, { withTimezone: true });
+const optionalMoney = (name: string) => bigint(name, { mode: 'bigint' });
+export const cashShifts = pgTable(
+  'cash_shifts',
+  {
+    ...locationColumns(),
+    cashierId: uuid('cashier_id')
+      .notNull()
+      .default(sql`auth.uid()`),
+    status: text().notNull().default('open'),
+    currency: char({ length: 3 }).notNull(),
+    openingFloatCents: money('opening_float_cents'),
+    openedAt: instant('opened_at')
+      .notNull()
+      .default(sql`clock_timestamp()`),
+    closedAt: instant('closed_at'),
+    countedCents: optionalMoney('counted_cents'),
+    expectedCashCents: optionalMoney('expected_cash_cents'),
+    differenceCents: optionalMoney('difference_cents'),
+    closingNote: text('closing_note'),
+  },
+  (t) => [
+    facilityFk(t),
+    unique().on(t.organizationId, t.facilityId, t.id),
+    uniqueIndex('open_shift')
+      .on(t.facilityId, t.cashierId)
+      .where(sql`${t.status}='open'`),
+  ],
+).enableRLS();
+export const payments = pgTable(
+  'payments',
+  {
+    ...locationColumns(),
+    shiftId: uuid('shift_id').notNull(),
+    sessionId: uuid('session_id')
+      .notNull()
+      .references(() => parkingSessions.id),
+    method: text().notNull(),
+    status: text().notNull(),
+    isSimulated: boolean('is_simulated').notNull(),
+    amountCents: money('amount_cents'),
+    receivedCents: optionalMoney('received_cents'),
+    changeCents: optionalMoney('change_cents'),
+    providerReference: text('provider_reference').unique(),
+    createdBy: uuid('created_by')
+      .notNull()
+      .default(sql`auth.uid()`),
+    createdAt: instant('created_at')
+      .notNull()
+      .default(sql`clock_timestamp()`),
+    confirmedAt: instant('confirmed_at'),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.organizationId, t.facilityId, t.shiftId],
+      foreignColumns: [
+        cashShifts.organizationId,
+        cashShifts.facilityId,
+        cashShifts.id,
+      ],
+    }),
+    unique().on(t.organizationId, t.facilityId, t.id),
+    uniqueIndex('active_payment')
+      .on(t.sessionId)
+      .where(sql`${t.status} in ('pending','succeeded')`),
+    index('shift_payments').on(t.organizationId, t.facilityId, t.shiftId),
+  ],
+).enableRLS();
+export const providerEvents = pgTable(
+  'provider_events',
+  {
+    organizationId: organizationId(),
+    facilityId: uuid('facility_id').notNull(),
+    eventId: text('event_id').primaryKey(),
+    paymentId: uuid('payment_id').notNull(),
+    receivedAt: instant('received_at')
+      .notNull()
+      .default(sql`clock_timestamp()`),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.organizationId, t.facilityId, t.paymentId],
+      foreignColumns: [
+        payments.organizationId,
+        payments.facilityId,
+        payments.id,
+      ],
+    }),
+    index('provider_payment').on(t.organizationId, t.facilityId, t.paymentId),
+  ],
+).enableRLS();

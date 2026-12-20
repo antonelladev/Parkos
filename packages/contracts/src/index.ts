@@ -51,6 +51,10 @@ export const apiError = z.object({
       'space_unavailable',
       'missing_tariff',
       'already_closed',
+      'shift_open',
+      'shift_required',
+      'pending_qr',
+      'payment_conflict',
       'request_in_progress',
       'idempotency_mismatch',
       'internal_error',
@@ -132,4 +136,53 @@ export const parkingSession = z.object({
   status: sessionStatus,
   amountCents: z.string().regex(/^\d+$/),
   currency: z.string(),
+});
+export const openShift = z.strictObject({ openingFloat: cents });
+export const closeShift = z.strictObject({
+  counted: cents,
+  note: z.string().max(500).optional(),
+});
+export const collect = z.discriminatedUnion('method', [
+  z.strictObject({ method: z.literal('cash'), received: cents }),
+  z.strictObject({ method: z.literal('qr_simulated') }),
+]);
+export const providerEvent = z.strictObject({
+  eventId: z.string().min(1).max(128),
+  reference: z.string().min(1).max(128),
+  status: z.literal('succeeded'),
+});
+export const payment = z.object({
+  id: z.uuid(),
+  sessionId: z.uuid(),
+  method: z.enum(['cash', 'qr_simulated']),
+  status: z.enum(['pending', 'succeeded', 'cancelled']),
+  amount: cents,
+  received: cents.nullable(),
+  change: cents.nullable(),
+  reference: z.string().nullable(),
+  qrPayload: z.string().optional(),
+  simulated: z.boolean(),
+  canSimulate: z.boolean(),
+});
+export const currentShift = z.object({
+  id: z.uuid(),
+  cashCount: z.int(),
+  qrCount: z.int(),
+  pending: payment.array(),
+});
+export const closure = z.object({
+  id: z.uuid(),
+  cashierId: z.uuid(),
+  mine: z.boolean(),
+  closedAt: z.iso.datetime(),
+  expected: cents,
+  counted: cents,
+  difference: z.string().regex(/^-?\d+$/),
+  currency: z.string(),
+});
+export const unpaid = z.object({
+  id: z.uuid(),
+  plate: z.string(),
+  amount: z.string().regex(/^\d+$/),
+  pending: z.boolean(),
 });

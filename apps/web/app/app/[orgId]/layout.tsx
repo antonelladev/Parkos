@@ -2,6 +2,7 @@ import { Drawer } from '../../drawer';
 import { Alert } from '@parkos/ui';
 import { organization } from '../../../lib/api';
 import { Menu } from '../../menu';
+import { Nav } from '../../nav';
 import { roleLabel } from '../../../lib/display';
 export default async function Layout({
   params,
@@ -47,23 +48,16 @@ export default async function Layout({
               </details>
             )}
             <nav className="grid gap-2">
-              <a
-                className="link"
-
-                href={'/app/' + current.id + '/instalaciones'}
-              >
-                Instalaciones
-              </a>
-              {['Consola', 'Plazas', 'Tarifas'].map((label) => (
-                <a
-                  key={label}
-                  className="link"
-                  href={'/app/' + current.id + '/' + label.toLowerCase()}
-                >
-                  {label}
-                </a>
-              ))}
-              {['Mapa en vivo', 'Caja', 'Configuración'].map((label) => (
+              <Nav
+                orgId={current.id}
+                cash={['owner', 'admin', 'cashier', 'operator'].includes(
+                  current.role,
+                )}
+              />
+              <p className="px-2.5 pt-2 text-xs font-semibold uppercase tracking-wide text-muted">
+                Más adelante
+              </p>
+              {['Mapa en vivo', 'Configuración'].map((label) => (
                 <span
                   className="flex min-h-11 items-center justify-between text-muted"
                   aria-disabled="true"

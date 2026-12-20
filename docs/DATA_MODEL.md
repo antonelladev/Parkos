@@ -53,3 +53,7 @@ La migración 20261220000000 agrega spaces, tariff_versions y parking_sessions c
 La versión fija moneda e importes bigint. El total usa numeric(30,0) para admitir múltiples días sin desbordar bigint. Se redondea al minuto superior y, superada la gratuidad, se cuenta desde la entrada. Cada 24 horas transcurridas cuesta un día. El resto suma horas completas y fracciones iniciadas con topes horario y diario.
 
 Los cinco roles leen sesiones con sessions.read y plazas y tarifas con facilities.read. Salvo auditor, todos reciben sessions.operate. Solo owner y admin reciben spaces.manage y tariffs.manage, también en organizaciones anteriores.
+
+## Caja
+
+La migración 20261221000000 agrega cash_shifts, payments y provider_events con RLS forzado. Owner, admin, operator y cashier cobran en su turno. Owner y admin consultan todos los cierres. La FK simple a la sesión se complementa con un trigger que verifica organización, instalación, cierre e importe sin alterar parking_sessions. Un índice único conjunto excluye pagos pendientes y exitosos simultáneos. El cierre bloquea el turno y suma al fondo solo el efectivo cobrado, sin vuelto ni QR. La diferencia es contado menos esperado. Los importes de caja deben caber en bigint.

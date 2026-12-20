@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { test, expect } from 'vitest';
 import { connect, localUrls } from '@parkos/db';
@@ -63,6 +64,7 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       SUPABASE_URL: base,
       PORT: 3001,
       NODE_ENV: 'test',
+      SIMULATED_PROVIDER_SECRET: 'test-signing',
     });
     try {
       const a = await signup(),
@@ -146,7 +148,39 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         dayCents: '1500',
       };
       const entry = { plate: 'ab-123', vehicleType: 'car' };
+      const webhook = '/v1/providers/simulated/webhook';
       const cases = [
+        { method: 'POST', url: webhook, body: {} },
+        { method: 'GET', url: parking + '/shifts/current' },
+        { method: 'GET', url: parking + '/shifts' },
+        { method: 'GET', url: parking + '/sessions/unpaid' },
+        { method: 'GET', url: parking + '/payments/:paymentId' },
+        {
+          method: 'POST',
+          url: parking + '/shifts',
+          body: { openingFloat: '0' },
+        },
+        {
+          method: 'POST',
+          url: parking + '/shifts/current/close',
+          body: { counted: '0' },
+        },
+        {
+          method: 'POST',
+          url: parking + '/sessions/:sessionId/payments',
+          body: { method: 'cash', received: '1' },
+        },
+        {
+          method: 'POST',
+          url: parking + '/payments/:paymentId/cancel',
+          body: {},
+        },
+        {
+          method: 'POST',
+          url: parking + '/payments/:paymentId/simulate-confirmation',
+          body: {},
+        },
+
         { method: 'GET', url: parking + '/spaces' },
         { method: 'POST', url: parking + '/spaces', body: batch },
         {
@@ -178,6 +212,8 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       ];
       checkIsolation(registeredRoutes(app), matrix);
       const counts = async () => sql`select
+(select count(*) from payments where organization_id in (${id},${other.id})) payments,
+(select count(*) from cash_shifts where organization_id in (${id},${other.id})) shifts,
  (select count(*) from outbox_events where organization_id in (${id},${other.id})) outbox,
  (select count(*) from facilities where organization_id in (${id},${other.id})) facilities,
  (select count(*) from audit_log where organization_id in (${id},${other.id})) events,
@@ -187,7 +223,9 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       for (const c of matrix) {
         const url = c.url
           .replace(':orgId', id)
-          .replace(/:(facility|space|session)Id/g, () => crypto.randomUUID());
+          .replace(/:(facility|space|session|payment)Id/g, () =>
+            crypto.randomUUID(),
+          );
         const before = await counts();
         const inject = (token?: string) =>
           app.inject({
@@ -379,6 +417,11 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       );
       expect(newer.map((r) => r.version).sort()).toEqual([2, 3]);
       expect((await call(a.token, tariffs, 200))[0].version).toBe(3);
+      const shifts = site + '/shifts',
+        current = shifts + '/current',
+        close = current + '/close';
+      await call(a.token, shifts, 201, { openingFloat: '100' });
+      await call(a.token, shifts, 409, { openingFloat: '100' });
       const exit = sessions + '/' + opened.id + '/exit',
         exitKey = crypto.randomUUID();
       const closed = await call(member.token, exit, 201, {}, exitKey);
@@ -399,8 +442,95 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         (await call(a.token, sessions, 409, { ...entry, spaceId: spot.id }))
           .error.code,
       ).toBe('space_unavailable');
+      const pay = sessions + '/' + opened.id + '/payments',
+        cash = { method: 'cash', received: '200' };
+      expect((await call(member.token, pay, 409, cash)).error.code).toBe(
+        'shift_required',
+      );
+      const charges = await Promise.all(
+        [1, 2].map(() =>
+          app.inject({
+            method: 'POST',
+            url: pay,
+            payload: cash,
+            headers: {
+              authorization: 'Bearer ' + a.token,
+              'idempotency-key': crypto.randomUUID(),
+            },
+          }),
+        ),
+      );
+      expect(charges.map((r) => r.statusCode).sort()).toEqual([201, 409]);
+      expect(charges.find((r) => r.statusCode === 201)!.json().change).toBe(
+        '75',
+      );
+      const qrPath = sessions + '/' + assigned.id + '/payments';
+      const cancelled = await call(a.token, qrPath, 201, {
+        method: 'qr_simulated',
+      });
+      await call(
+        a.token,
+        site + '/payments/' + cancelled.id + '/cancel',
+        201,
+        {},
+      );
+      const qr = await call(a.token, qrPath, 201, { method: 'qr_simulated' });
+      expect(qr.simulated).toBe(true);
+      await call(a.token, close, 409, { counted: '200' });
+      const blind = await call(a.token, current, 200);
+      expect(Object.keys(blind).sort()).toEqual([
+        'cashCount',
+        'id',
+        'pending',
+        'qrCount',
+      ]);
+      expect(blind.pending[0].id).toBe(qr.id);
+      function notify(reference: string) {
+        const payload = JSON.stringify({
+          reference,
+          eventId: crypto.randomUUID(),
+          status: 'succeeded',
+        });
+        return (secret: string) =>
+          app.inject({
+            url: webhook,
+            method: 'POST',
+            payload,
+            headers: {
+              'content-type': 'application/json',
+              'x-signature': createHmac('sha256', secret)
+                .update(payload)
+                .digest('hex'),
+            },
+          });
+      }
+      expect(
+        (await notify(cancelled.reference)('test-signing')).statusCode,
+      ).toBe(409);
+      const post = notify(qr.reference);
+      expect((await post('bad')).statusCode).toBe(401);
+      expect(
+        (await call(a.token, site + '/payments/' + qr.id, 200)).status,
+      ).toBe('pending');
+      for (let i = 0; i < 2; i++)
+        expect((await post('test-signing')).statusCode).toBe(200);
+      expect(
+        (await call(a.token, site + '/payments/' + qr.id, 200)).status,
+      ).toBe('succeeded');
+      expect(
+        (await emitted()).filter((e) => e.type === 'payment.succeeded'),
+      ).toHaveLength(2);
+      expect(await call(a.token, sessions + '/unpaid', 200)).toEqual([]);
+      expect(await call(a.token, close, 201, { counted: '200' })).toMatchObject(
+        { expected: '225', difference: '-25' },
+      );
       for (const role of ['admin', 'operator', 'cashier', 'auditor']) {
         await sql`update memberships set role_id=(select id from roles where organization_id=${id} and key=${role}) where organization_id=${id} and user_id=${member.id}`;
+        await call(member.token, current, role === 'auditor' ? 403 : 200);
+        if (role !== 'auditor')
+          expect(
+            await call(member.token, shifts + '?status=closed', 200),
+          ).toHaveLength(role === 'admin' ? 1 : 0);
         await call(member.token, sessions, 200);
         await call(member.token, spaces, role === 'admin' ? 201 : 403, {
           ...batch,
@@ -429,6 +559,9 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
           } of await tx`select id from organizations where slug in ${tx(slugs)} and id in (select organization_id from audit_log where action='organization.created' and actor_user_id in ${tx(users)})`) {
             await tx`delete from outbox_events where organization_id=${id}`;
             await tx`delete from audit_log where organization_id=${id}`;
+            await tx`delete from provider_events where organization_id=${id}`;
+            await tx`delete from payments where organization_id=${id}`;
+            await tx`delete from cash_shifts where organization_id=${id}`;
             await tx`delete from parking_sessions where organization_id=${id}`;
             await tx`delete from tariff_versions where organization_id=${id}`;
             await tx`delete from spaces where organization_id=${id}`;

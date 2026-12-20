@@ -4,7 +4,7 @@ _Última actualización: 2026-12-20 · por Claude_
 
 ## Fase actual
 
-**Fase 2 — Operación diaria, lote 2 de 3 en revisión.** Lote 1 fusionado (#10). El lote 2 (cobro en efectivo, QR simulado y caja) está en el PR #11. Sin despliegues ni gastos.
+**Fase 2 — Operación diaria, lote 3 de 3 en revisión.** Lotes 1 (#10) y 2 (#11) fusionados. El lote 3 (mapa en vivo, editor de plazas, simulador y panel del dueño) está en el PR #13. Sin despliegues ni gastos.
 
 ## Dónde vive el trabajo
 
@@ -47,7 +47,9 @@ _Última actualización: 2026-12-20 · por Claude_
 | P1-07 Outbox transaccional y worker                                               | #9  | test 44, integración 3/3 (2 workers × 200 eventos, reinicio, 10 intentos), E2E 3/3                                                     |
 | P2-L1 Plazas, tarifas, entradas y salidas                                         | #10 | Estáticas e integración en la Mac; E2E en CI                                                                                           |
 | P2-L2 Cobro en efectivo, QR simulado, apertura y cierre de caja                   | #11 | En la Mac: estáticas, unitarias 48/48, integración 11/11, migración con `migration up`; E2E en CI                                      |
-| UX: guía "siguiente paso", ayudas y navegación por pasos (sobre #11)              | PR  | En la nube (Node 22): formato, lint, tipos, unitarias 51/51 y build; E2E en CI. Sin cambios de datos ni de cobro                       |
+| UX: guía "siguiente paso", ayudas y navegación por pasos (sobre #11)              | #12 | En la nube (Node 22): formato, lint, tipos, unitarias 51/51 y build; E2E en CI. Sin cambios de datos ni de cobro                       |
+
+| P2-L3 Mapa en vivo, editor de plazas, simulador rotulado y panel del dueño | #13 | En la Mac: estáticas, unitarias 54/54, integración 11/11 (ampliada), migración con `migration up` y copia previa; E2E en CI |
 
 ## Riesgos y pendientes de seguridad (antes de publicar)
 
@@ -75,7 +77,6 @@ _Última actualización: 2026-12-20 · por Claude_
 
 ## Siguiente tarea concreta
 
-1. Propietaria: probar y fusionar el PR #11 (lote 2) cuando su CI esté verde.
-2. Lote 3: mapa en vivo, editor simple, simulador y panel del dueño.
-3. Pospuesto con acuerdo de la propietaria: modo sin internet (necesario antes de operar con mala conexión), tarifa nocturna, ticket QR firmado, invitaciones y landing.
-4. Antes de publicar: `NODE_ENV=production` y secreto propio del proveedor simulado (si no, se pueden simular pagos), D4 hosting, video sin emblemas de marca, límite de peticiones y CSP.
+1. Propietaria: reiniciar Parkos en la Mac (web y API) para cargar las rutas del lote 3, probar y fusionar el PR #13 cuando su CI esté verde.
+2. Cierre de Fase 2: revisión de seguridad registrada y demo local de un día completo.
+3. Pospuesto con acuerdo de la propietaria: modo sin internet (necesario antes de operar con mala conexión), tarifas especiales, ticket QR firmado, invitaciones y landing.

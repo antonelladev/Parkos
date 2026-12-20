@@ -1,33 +1,30 @@
-# HANDOFF — Fase 2, lote 2
+# HANDOFF — Fase 2, lote 3
 
-2026-12-20. Contrato: `docs/codex/tasks/P2-L2.md`. PR #11. El traspaso del lote 1 está en el historial de git.
+2026-12-20. Contrato: `docs/codex/tasks/P2-L3.md`. PR #13. El traspaso del lote 2 está en el historial de git.
 
 ## Qué hay
 
-Turnos de caja (`cash_shifts`), pagos (`payments`) y eventos del proveedor (`provider_events`) en la migración `20261221000000_cash.sql`. API en `apps/api/src/cash.ts` y `provider.ts` (`SimulatedProvider` con webhook HMAC). Pantallas Caja y cobro en Consola en `apps/web/app/parking.tsx`. Las sesiones cerradas no se modifican: el pago es un estado aparte.
+Migración `20261222000000_map.sql`: `facilities.is_demo` (solo al crear), posición y giro de plazas (`pos_x`, `pos_y`, `rotation`, una plaza por celda), borrado de plazas sin historial, `parking_sessions.is_simulated` (solo en instalaciones demo, placa `SIM-####`, sin pagos), permiso `dashboard.read` (owner, admin, auditor) y `app.dashboard_cash`. API en `apps/api/src/map.ts` y `parking.ts` (rutas `map`, `dashboard`, `spaces/:id/layout`, `DELETE spaces/:id`, `simulation/step`). Web en `apps/web/app/live.tsx`: mapa con refresco cada 2 s, editor dentro de Plazas, simulador rotulado y panel con refresco cada 10 s.
 
 ## Verificación
 
-| Comprobación                                         | Dónde      | Resultado                                                                                   |
-| ---------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------- |
-| format, lint, typecheck, build, test:boundaries      | Mac        | Correctos                                                                                   |
-| test (unitarias)                                     | Mac        | 48/48                                                                                       |
-| test:integration                                     | Mac        | 11/11 en la segunda corrida (la primera falló por formato de fecha en el cierre; corregido) |
-| Migración con `supabase migration up` y copia previa | Mac        | Aplicada, datos de la propietaria intactos                                                  |
-| typecheck, lint, test tras el ajuste de Claude       | Contenedor | Correctos                                                                                   |
-| E2E                                                  | CI         | Pendiente en el PR                                                                          |
+| Comprobación                                         | Dónde | Resultado                                                                            |
+| ---------------------------------------------------- | ----- | ------------------------------------------------------------------------------------ |
+| format, lint, typecheck, build, test:boundaries      | Mac   | Correctos (segunda corrida; la primera chocó por correr dos comprobaciones a la vez) |
+| test (unitarias)                                     | Mac   | 54/54                                                                                |
+| test:integration                                     | Mac   | 11/11, con los casos nuevos dentro de las pruebas existentes                         |
+| Migración con `supabase migration up` y copia previa | Mac   | Aplicada; 2 instalaciones, 1 plaza, 3 sesiones y 1 pago intactos                     |
+| E2E (recorrido demo nuevo)                           | CI    | Pendiente en el PR                                                                   |
 
-Claude escribió un ajuste pequeño: la lista de cierres muestra "Tu caja" u "Otro cajero (código …)" en vez del identificador completo (campo `mine` en el contrato `closure`).
+Revisión de Claude: migración aditiva, aislamiento por organización e instalación en todas las rutas nuevas, el mapa no expone placas, lo simulado no entra en caja ni en ingresos reales. Sin cambios de Claude en el código.
 
 ## Para quien siga
 
-- **Nunca** `db:reset` en la Mac. Copias previas a la migración en `/tmp/parkos-backup-l2.sql` y `/tmp/parkos-backup-l2-completa.dump` (se pierden al reiniciar).
-- La Mac tiene la rama local `respaldo/P2-L2-docs-e2e-lote1` con un commit de documentación sin empujar (`12e6274`, resultado del E2E del lote 1). Decidir si se incorpora.
-- Tras fusionar, Parkos en la Mac debe reiniciarse para que el API cargue las rutas nuevas.
+- **Nunca** `db:reset` en la Mac. Copia previa en `/tmp/parkos-backup-l3.dump` (se pierde al reiniciar).
+- Parkos en la Mac debe reiniciarse (web y API) para cargar las rutas nuevas; requiere permiso de la propietaria.
 
 ## Riesgos abiertos
 
-- Sin nombres de usuario en la base: los cierres de otros cajeros se ven por código. Resolver con perfiles o invitaciones.
-- El QR se refresca con botón "Actualizar", no solo.
-- En producción, `NODE_ENV=production` es obligatorio; sin él, el API acepta el secreto de desarrollo y permite simular pagos.
-- E2E en CI: reaparece a veces el fallo conocido de hidratación de `/app` (ver STATUS).
+- En el panel, "QR" suma pagos del proveedor simulado; está rotulado así. Al conectar un proveedor real, separar real y simulado.
+- La simulación automática elige pasos al azar; si no hay candidata muestra un aviso de 409 en vez de saltar el paso.
+- Sin tiempo real: el mapa consulta cada 2 s mientras la pestaña está visible.

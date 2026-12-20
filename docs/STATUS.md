@@ -26,10 +26,11 @@ _Última actualización: 2026-12-20 · por Claude_
 
 ## Decisiones pendientes (propietaria)
 
-- D4 Hosting de la demo · D8 Entrevistas con operadores.
+- D8 Entrevistas con operadores.
 
 ## Notas de decisiones recientes
 
+- D4 Hosting de la demo: **Gratis** (2026-12-20). Supabase Free `parkos-demo` en São Paulo, ya creado con todas las migraciones; Render Free con web y API en un servicio (`render.yaml`). Pasos pendientes de la propietaria en `docs/DEPLOY.md`.
 - D7 Dirección visual: **aprobada** el 2026-12-19 ("me gusta. continúa"). Video de portada optimizado en los archivos del proyecto (`parkos-media/`). Pendiente menor: el video muestra el emblema de Mercedes; pedir una versión sin marcas antes de usarlo en producción.
 
 ## Completado
@@ -81,5 +82,5 @@ _Última actualización: 2026-12-20 · por Claude_
 
 ## Siguiente tarea concreta
 
-1. Propietaria: probar el día completo (ver PR #14) y fusionar cuando el CI esté verde.
-2. Luego: decidir D4 (hosting de la demo) antes de cualquier publicación. Postergados: modo sin internet, tarifas especiales, tickets con QR firmado, invitaciones y página comercial.
+1. Propietaria: fusionar el PR de despliegue y seguir los 5 pasos de `docs/DEPLOY.md` (contraseña de `parkos_api`, confirmación de correo, Data API, Render, Site URL).
+2. Claude: con la dirección de Render, apuntar `parkos.antonella.cloud` en Cloudflare y probar el día completo contra la demo.

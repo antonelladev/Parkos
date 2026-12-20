@@ -49,18 +49,21 @@ export default async function Layout({
             <nav className="grid gap-2">
               <a
                 className="link"
-                aria-current="page"
+
                 href={'/app/' + current.id + '/instalaciones'}
               >
                 Instalaciones
               </a>
-              {[
-                'Consola',
-                'Mapa en vivo',
-                'Tarifas',
-                'Caja',
-                'Configuración',
-              ].map((label) => (
+              {['Consola', 'Plazas', 'Tarifas'].map((label) => (
+                <a
+                  key={label}
+                  className="link"
+                  href={'/app/' + current.id + '/' + label.toLowerCase()}
+                >
+                  {label}
+                </a>
+              ))}
+              {['Mapa en vivo', 'Caja', 'Configuración'].map((label) => (
                 <span
                   className="flex min-h-11 items-center justify-between text-muted"
                   aria-disabled="true"

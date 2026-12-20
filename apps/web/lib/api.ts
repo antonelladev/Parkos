@@ -23,13 +23,14 @@ export async function apiFetch<T>(
   schema: z.ZodType<T>,
   body?: object,
   key?: string,
+  method: 'POST' | 'PATCH' = 'POST',
 ) {
   const access = await token();
   const base = apiUrl();
   let response, payload: unknown;
   try {
     response = await fetch(new URL('/v1/' + path, base), {
-      method: body ? 'POST' : 'GET',
+      method: body ? method : 'GET',
       headers: {
         ...(key ? { 'Idempotency-Key': key } : {}),
         Authorization: 'Bearer ' + access,

@@ -1,3 +1,4 @@
+import { parkingRoutes, Conflict } from './parking.js';
 import { z } from 'zod';
 import { observe, requireKey, createOnce, InProgress } from './hardening.js';
 import Fastify, { type FastifyRequest, type FastifyInstance } from 'fastify';
@@ -99,6 +100,7 @@ function routes(app: FastifyInstance, db: ReturnType<typeof userDatabase>) {
       });
     };
   }
+  parkingRoutes(app, path, requirePermission);
   app.decorateRequest('result', null);
   app.get(
     path,
@@ -168,7 +170,7 @@ export function createApp(options: Config, stream?: Writable) {
               'Access-Control-Allow-Headers',
               'Authorization, Content-Type, Idempotency-Key',
             )
-            .header('Access-Control-Allow-Methods', 'GET, POST')
+            .header('Access-Control-Allow-Methods', 'GET, POST, PATCH')
             .code(204)
             .send();
       }
@@ -195,9 +197,11 @@ export function createApp(options: Config, stream?: Writable) {
                     ? 400
                     : 500;
     const [code, message] =
-      error instanceof InProgress
-        ? ['request_in_progress', 'Solicitud en curso']
-        : messages[status as keyof typeof messages];
+      error instanceof Conflict
+        ? [error.reason, error.message]
+        : error instanceof InProgress
+          ? ['request_in_progress', 'Solicitud en curso']
+          : messages[status as keyof typeof messages];
     if (status === 401) reply.header('WWW-Authenticate', 'Bearer');
     if (status >= 500) {
       const source = error instanceof Failure ? error.cause : error;

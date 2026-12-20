@@ -46,6 +46,11 @@ export const apiError = z.object({
       'not_found',
       'validation_failed',
       'conflict',
+      'plate_inside',
+      'space_occupied',
+      'space_unavailable',
+      'missing_tariff',
+      'already_closed',
       'request_in_progress',
       'idempotency_mismatch',
       'internal_error',
@@ -53,4 +58,78 @@ export const apiError = z.object({
     ]),
     message: z.string(),
   }),
+});
+
+export const vehicleType = z.enum(['car', 'motorcycle', 'truck']);
+const status = z.enum(['active', 'out_of_service']);
+export const newSpaces = z.strictObject({
+  vehicleType,
+  zone: name.default('General'),
+  prefix: z.string().trim().max(60),
+  from: z.int().min(0).max(2147483400),
+  count: z.int().min(1).max(200),
+});
+export const spaceUpdate = z.strictObject({ status });
+export const space = z.object({
+  id: z.uuid(),
+  label: name,
+  zone: name,
+  vehicleType,
+  status,
+  occupied: z.boolean(),
+});
+const cents = z
+  .string()
+  .regex(/^(0|[1-9]\d{0,18})$/)
+  .refine((s) => s.length < 19 || s <= '9223372036854775807');
+const prices = {
+  vehicleType,
+  freeMinutes: z.int().min(0).max(2147483647),
+  fractionMinutes: z
+    .int()
+    .positive()
+    .refine((n) => 60 % n === 0),
+  fractionCents: cents,
+  hourCents: cents,
+  dayCents: cents,
+};
+export const newTariff = z
+  .strictObject(prices)
+  .refine(
+    (t) =>
+      BigInt(t.fractionCents) <= BigInt(t.hourCents) &&
+      BigInt(t.hourCents) <= BigInt(t.dayCents),
+    { when: (ctx) => z.object(prices).safeParse(ctx.value).success },
+  );
+export const tariff = z.object({
+  ...prices,
+  id: z.uuid(),
+  currency: z.string(),
+  version: z.int(),
+});
+const normalized = z
+  .string()
+  .regex(/^[A-Za-z0-9 -]*$/)
+  .transform((s) => s.replace(/[ -]/g, '').toUpperCase());
+export const entry = z.strictObject({
+  plate: normalized.pipe(z.string().min(3).max(10)),
+  vehicleType,
+  spaceId: z.uuid().optional(),
+});
+const sessionStatus = z.enum(['open', 'closed']);
+export const search = z.strictObject({
+  status: sessionStatus.default('open'),
+  plate: normalized.pipe(z.string().max(10)).default(''),
+});
+export const parkingSession = z.object({
+  id: z.uuid(),
+  plate: name,
+  vehicleType,
+  spaceId: z.uuid().nullable(),
+  tariffVersionId: z.uuid(),
+  enteredAt: z.iso.datetime(),
+  exitedAt: z.iso.datetime().nullable(),
+  status: sessionStatus,
+  amountCents: z.string().regex(/^\d+$/),
+  currency: z.string(),
 });

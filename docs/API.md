@@ -72,3 +72,12 @@ Los errores siguen la forma `{"error":{"code":"not_found","message":"Recurso no 
 Ejecuta pnpm test:integration después del reset. La suite consulta el CLI en memoria, registra usuarios reales de prueba, verifica permisos y limpia sus filas. También comprueba el aislamiento del pool tras commit y rollback.
 
 Las respuestas conservan las cadenas almacenadas sin aplicar validaciones de alta. Para errores 5xx se registra el estado, el nombre del error y su código si está disponible, sin mensajes internos, SQL, parámetros, cabeceras ni tokens.
+
+## Operación por instalación
+
+Bajo `/v1/organizations/:orgId/facilities/:facilityId`, GET devuelve 200 y cada escritura requiere Idempotency-Key y devuelve 201. Tipos car, motorcycle y truck. Fechas UTC del servidor e importes de centavos como cadenas decimales.
+
+- GET /spaces incluye occupied. POST /spaces recibe zone (General), prefix, from, count (1–200) y vehicleType. PATCH /spaces/:spaceId recibe status (active u out_of_service).
+- GET /tariffs devuelve la última versión por tipo. POST /tariffs recibe vehicleType, freeMinutes, fractionMinutes (divisor de 60), fractionCents, hourCents y dayCents en orden no decreciente.
+- GET /sessions?status=open&plate=AB filtra por prefijo normalizado y estado (open por defecto o closed), máximo 100 por entrada descendente. amountCents es estimado en abiertas y definitivo en cerradas. POST /sessions recibe plate, vehicleType y opcionalmente spaceId. POST /sessions/:sessionId/exit recibe {} y devuelve la sesión cerrada.
+- 404 para recursos ajenos. Conflictos 409 con conflict para etiquetas repetidas, plate_inside, space_occupied, space_unavailable, missing_tariff o already_closed.

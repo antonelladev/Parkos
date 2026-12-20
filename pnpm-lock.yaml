@@ -209,6 +209,9 @@ importers:
       '@parkos/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@parkos/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       fastify:
         specifier: 5.12.10
         version: 5.12.10

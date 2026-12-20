@@ -56,3 +56,19 @@ Cada escritura publica un evento y una auditoría con datos vacíos en la misma 
 ## Plano y demostración
 
 space.moved y space.deleted incluyen spaceId. El borrado registra el evento y la auditoría antes de eliminar la fila para verificar su pertenencia. Si falla la FK se revierte la transacción completa. simulation.step incluye facilityId y simulated verdadero y exige instalación demo. Los tres requieren spaces.manage y no incluyen placas. La simulación no genera eventos de pago.
+
+## M-L2 · Comprobantes y visitas
+
+El trigger `app.market_event` escribe en auditoría y outbox en la misma transacción. La entidad sigue siendo la reserva. El payload contiene únicamente `bookingId` y `demo`. No contiene imágenes, dirección, placa ni coordenadas.
+
+| Evento                      | Momento                                |
+| --------------------------- | -------------------------------------- |
+| `booking.payment_submitted` | Envío inicial o reintento tras rechazo |
+| `booking.payment_accepted`  | El gestor acepta el comprobante        |
+| `booking.payment_rejected`  | El gestor rechaza el comprobante       |
+| `booking.checked_in`        | Entrada autorizada                     |
+| `booking.checked_out`       | Salida con total definitivo            |
+
+Los pagos iniciales y por exceso comparten los tipos de evento. Para consultar el estado actual de cada concepto se usa el detalle autorizado de la reserva.
+
+Al materializar el vencimiento, `booking.expired` añade `"actor": "system"` al payload y a `audit_log.data`. El UUID nulo convencional `00000000-0000-0000-0000-000000000000` identifica al sistema en `actor_user_id` (columna obligatoria). La lectura proyecta el estado sin emitir eventos. La siguiente reserva exitosa en la instalación guarda la transición y emite el evento una vez.

@@ -116,7 +116,7 @@ function routes(
         'facilities.read',
         () => async (sql, id) =>
           schema.facilities.parse(
-            await sql`select id,organization_id as "organizationId",name,timezone,currency from facilities where organization_id=${id}`,
+            await sql`select id,organization_id as "organizationId",name,timezone,currency,is_demo as "isDemo" from facilities where organization_id=${id}`,
           ),
       ),
     },
@@ -126,14 +126,14 @@ function routes(
     path,
     {
       preHandler: requirePermission('facilities.manage', (req) => {
-        const { name, timezone, currency } = input(
+        const { name, timezone, currency, isDemo } = input(
           schema.newFacility,
           req.body,
         );
         return async (sql, id) => {
           const row = schema.facility.parse(
             (
-              await sql`insert into facilities(organization_id,name,timezone,currency) values(${id},${name},${timezone},${currency}) returning id,organization_id as "organizationId",name,timezone,currency`
+              await sql`insert into facilities(organization_id,name,timezone,currency,is_demo) values(${id},${name},${timezone},${currency},${isDemo}) returning id,organization_id as "organizationId",name,timezone,currency,is_demo as "isDemo"`
             )[0],
           );
           await sql`select app.audit(${id},'facility.created','facility',${row.id},'{}',${req.id})`;
@@ -197,7 +197,7 @@ export function createApp(options: Config, stream?: Writable) {
               'Access-Control-Allow-Headers',
               'Authorization, Content-Type, Idempotency-Key',
             )
-            .header('Access-Control-Allow-Methods', 'GET, POST, PATCH')
+            .header('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE')
             .code(204)
             .send();
       }

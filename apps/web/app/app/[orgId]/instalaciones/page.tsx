@@ -54,6 +54,7 @@ export default async function Page({
                 <Card key={item.id} className="p-6">
                   <h2 className="font-display text-xl font-bold">
                     {item.name}
+                    {item.isDemo ? ' · DEMO' : ''}
                   </h2>
                   <dl className="mt-4 grid gap-3">
                     <div>
@@ -72,6 +73,7 @@ export default async function Page({
                   </dl>
                   <div className="mt-4 flex flex-wrap gap-x-4 border-t border-border pt-2">
                     {[
+                      ['mapa', 'Mapa en vivo'],
                       ['plazas', 'Plazas'],
                       ['tarifas', 'Tarifas'],
                       ...(collects(current.role) ? [['caja', 'Caja']] : []),

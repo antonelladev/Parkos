@@ -52,3 +52,7 @@ Cada escritura publica un evento y una auditoría con datos vacíos en la misma 
 ## Caja y cobros
 
 `shift.opened` y `shift.closed` llevan shiftId. El cierre agrega expected, counted y difference en cadenas de centavos. `payment.intent_created`, `payment.cancelled` y `payment.succeeded` llevan paymentId y simulated. Sin placas ni notas. La confirmación firmada deduplica eventId y escribe el cambio, auditoría y outbox en una transacción. El actor registrado es el creador de la intención y la confirmación automática carece de request_id.
+
+## Plano y demostración
+
+space.moved y space.deleted incluyen spaceId. El borrado registra el evento y la auditoría antes de eliminar la fila para verificar su pertenencia. Si falla la FK se revierte la transacción completa. simulation.step incluye facilityId y simulated verdadero y exige instalación demo. Los tres requieren spaces.manage y no incluyen placas. La simulación no genera eventos de pago.

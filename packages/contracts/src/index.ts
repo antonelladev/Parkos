@@ -18,6 +18,7 @@ export const me = z.object({
   ),
 });
 export const newFacility = z.strictObject({
+  isDemo: z.boolean().default(false),
   name,
   timezone: z.string().refine((zone) => {
     if (!/^[A-Za-z][A-Za-z0-9_+/-]*$/.test(zone)) return false;
@@ -31,6 +32,7 @@ export const newFacility = z.strictObject({
   currency: z.string().regex(/^[A-Z]{3}$/),
 });
 export const facility = z.object({
+  isDemo: z.boolean(),
   name: z.string(),
   timezone: z.string(),
   currency: z.string(),
@@ -46,6 +48,11 @@ export const apiError = z.object({
       'not_found',
       'validation_failed',
       'conflict',
+      'demo_required',
+      'no_candidate',
+      'cell_taken',
+      'space_history',
+      'grid_full',
       'plate_inside',
       'space_occupied',
       'space_unavailable',
@@ -126,6 +133,7 @@ export const search = z.strictObject({
   plate: normalized.pipe(z.string().max(10)).default(''),
 });
 export const parkingSession = z.object({
+  simulated: z.boolean(),
   id: z.uuid(),
   plate: name,
   vehicleType,
@@ -185,4 +193,58 @@ export const unpaid = z.object({
   plate: z.string(),
   amount: z.string().regex(/^\d+$/),
   pending: z.boolean(),
+});
+
+const axis = z.int().min(0).max(59);
+export const layout = z.strictObject({
+  x: axis,
+  y: axis,
+  rotation: z.literal([0, 90, 180, 270]),
+});
+export const step = z.strictObject({
+  action: z.enum(['enter', 'exit', 'fault', 'repair']),
+});
+export const simulation = step.extend({
+  simulated: z.literal(true),
+  spaceId: z.uuid(),
+});
+export const liveMap = z.object({
+  isDemo: z.boolean(),
+  generatedAt: z.iso.datetime(),
+  spaces: z.array(
+    space
+      .pick({ id: true, label: true, zone: true, vehicleType: true })
+      .extend(layout.shape)
+      .extend({
+        state: z.enum(['free', 'occupied', 'out_of_service']),
+        since: z.iso.datetime().optional(),
+        simulated: z.boolean().optional(),
+      }),
+  ),
+});
+const sum = z.string().regex(/^\d+$/);
+export const dashboard = z.object({
+  currency: z.string(),
+  active: z.int(),
+  occupied: z.int(),
+  percent: z.int().nullable(),
+  unassigned: z.int(),
+  cash: sum,
+  qr: sum,
+  total: sum,
+  simulation: z.object({
+    simulated: z.literal(true),
+    amount: sum,
+    open: z.int(),
+  }),
+  open: z.int(),
+  oldest: z.iso.datetime().nullable(),
+  incidents: z.array(
+    z.object({
+      kind: z.enum(['space', 'session', 'shift', 'qr']),
+      id: z.uuid(),
+      label: z.string().optional(),
+      simulated: z.boolean(),
+    }),
+  ),
 });

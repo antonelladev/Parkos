@@ -19,13 +19,23 @@ const groups: { title: string; items: Item[] }[] = [
   {
     title: 'Operar (cada día)',
     items: [
+      { label: 'Mapa en vivo', slug: 'mapa', hint: 'Estado de las plazas' },
+      { label: 'Panel', slug: 'panel', hint: 'Resumen del día' },
       { label: 'Caja', slug: 'caja', hint: 'Abrir y cerrar el turno' },
       { label: 'Consola', slug: 'consola', hint: 'Entradas, salidas y cobros' },
     ],
   },
 ];
 
-function Links({ orgId, cash }: { orgId: string; cash: boolean }) {
+function Links({
+  orgId,
+  cash,
+  panel,
+}: {
+  orgId: string;
+  cash: boolean;
+  panel: boolean;
+}) {
   const path = usePathname();
   const facility = useSearchParams().get('facility');
   let n = 0;
@@ -35,6 +45,7 @@ function Links({ orgId, cash }: { orgId: string; cash: boolean }) {
         {group.title}
       </p>
       {group.items
+        .filter((item) => panel || item.slug !== 'panel')
         .filter((item) => cash || item.slug !== 'caja')
         .map((item) => {
           const href = '/app/' + orgId + '/' + item.slug;
@@ -72,7 +83,7 @@ function Links({ orgId, cash }: { orgId: string; cash: boolean }) {
   ));
 }
 
-export function Nav(props: { orgId: string; cash: boolean }) {
+export function Nav(props: { orgId: string; cash: boolean; panel: boolean }) {
   return (
     <Suspense>
       <Links {...props} />

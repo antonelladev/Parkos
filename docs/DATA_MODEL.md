@@ -57,3 +57,11 @@ Los cinco roles leen sesiones con sessions.read y plazas y tarifas con facilitie
 ## Caja
 
 La migración 20261221000000 agrega cash_shifts, payments y provider_events con RLS forzado. Owner, admin, operator y cashier cobran en su turno. Owner y admin consultan todos los cierres. La FK simple a la sesión se complementa con un trigger que verifica organización, instalación, cierre e importe sin alterar parking_sessions. Un índice único conjunto excluye pagos pendientes y exitosos simultáneos. El cierre bloquea el turno y suma al fondo solo el efectivo cobrado, sin vuelto ni QR. La diferencia es contado menos esperado. Los importes de caja deben caber en bigint.
+
+## Plano de instalación
+
+La migración 20261222000000_map agrega facilities.is_demo inmutable para authenticated y parking_sessions.is_simulated, ambos falsos inicialmente. Un trigger exige demo para las sesiones simuladas, con placa SIM- y cuatro dígitos. Las políticas restringen su escritura a gestores de plazas y bloquean cobros de estas sesiones.
+
+spaces tiene pos_x y pos_y de 0 a 59, únicos por instalación como par, y rotation en cuartos de vuelta expresados en grados. El relleno ordena por zona y etiqueta en bloques de diez columnas y sesenta filas. El API asigna el primer hueco en ese orden bajo bloqueo por instalación. Capacidad máxima de 3600 plazas por instalación. La FK de sesiones conserva el historial.
+
+dashboard.read se asigna a owner, admin y auditor en organizaciones nuevas y existentes. app.dashboard_cash comprueba ese permiso y limita la consulta de caja a totales e identificadores de incidencias.

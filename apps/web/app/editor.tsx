@@ -42,7 +42,7 @@ export function Editor({
         if (busy) return;
         const data = new FormData(event.currentTarget);
         const fields = orgId
-          ? ['name', 'timezone', 'currency']
+          ? ['name', 'timezone', 'currency', 'isDemo']
           : ['name', 'slug'];
         last.current = submission(
           last.current,
@@ -90,6 +90,17 @@ export function Editor({
             defaultValue={values?.currency ?? 'BOB'}
             required
           />
+          <label>
+            <input
+              type="checkbox"
+              name="isDemo"
+              defaultChecked={values?.isDemo === 'on'}
+            />{' '}
+            Instalación de demostración (permite el simulador)
+          </label>
+          <p className="text-sm text-muted">
+            Esta opción no se puede cambiar después de crear la instalación.
+          </p>
         </>
       ) : (
         <Field

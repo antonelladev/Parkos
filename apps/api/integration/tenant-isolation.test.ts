@@ -150,6 +150,19 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       const entry = { plate: 'ab-123', vehicleType: 'car' };
       const webhook = '/v1/providers/simulated/webhook';
       const cases = [
+        { method: 'GET', url: parking + '/map' },
+        { method: 'GET', url: parking + '/dashboard' },
+        {
+          method: 'PATCH',
+          url: parking + '/spaces/:spaceId/layout',
+          body: { x: 1, y: 0, rotation: 90 },
+        },
+        { method: 'DELETE', url: parking + '/spaces/:spaceId' },
+        {
+          method: 'POST',
+          url: parking + '/simulation/step',
+          body: { action: 'enter' },
+        },
         { method: 'POST', url: webhook, body: {} },
         { method: 'GET', url: parking + '/shifts/current' },
         { method: 'GET', url: parking + '/shifts' },
@@ -393,6 +406,33 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         { ...entry, plate: 'XYZ2', spaceId: spot.id },
         'space_occupied',
       );
+      const map = () => call(a.token, site + '/map', 200);
+      const live = await map();
+      expect(live.spaces[0]).toMatchObject({
+        state: 'occupied',
+        simulated: false,
+      });
+      expect(JSON.stringify(live)).not.toMatch(/plate|XYZ/i);
+      const change = (url: string, payload?: Record<string, number>) =>
+        app.inject({
+          method: payload ? 'PATCH' : 'DELETE',
+          url,
+          payload,
+          headers: {
+            authorization: 'Bearer ' + a.token,
+            'idempotency-key': crypto.randomUUID(),
+          },
+        });
+      expect(
+        (
+          await change(spaces + '/' + spot.id + '/layout', {
+            x: 1,
+            y: 0,
+            rotation: 90,
+          })
+        ).statusCode,
+      ).toBe(409);
+      await call(a.token, site + '/simulation/step', 403, { action: 'enter' });
       const patch = async () =>
         app.inject({
           url: spaces + '/' + spot.id,
@@ -437,6 +477,11 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         closed,
       ]);
       await call(a.token, sessions + '/' + assigned.id + '/exit', 201, {});
+      expect((await map()).spaces[0].state).toBe('free');
+      expect((await change(spaces + '/' + spot.id)).statusCode).toBe(409);
+      expect((await change(spaces + '/' + live.spaces[1].id)).statusCode).toBe(
+        204,
+      );
       expect((await patch()).statusCode).toBe(201);
       expect(
         (await call(a.token, sessions, 409, { ...entry, spaceId: spot.id }))
@@ -524,8 +569,63 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       expect(await call(a.token, close, 201, { counted: '200' })).toMatchObject(
         { expected: '225', difference: '-25' },
       );
+      expect(await call(a.token, site + '/dashboard', 200)).toMatchObject({
+        cash: '125',
+        qr: '125',
+        total: '250',
+        incidents: expect.arrayContaining([
+          expect.objectContaining({ kind: 'shift' }),
+        ]),
+      });
+      const demo =
+        path +
+        '/' +
+        (
+          await call(a.token, path, 201, {
+            ...body,
+            name: 'Demo',
+            isDemo: true,
+          })
+        ).id;
+      await call(a.token, demo + '/spaces', 201, { ...batch, count: 1 });
+      await call(a.token, demo + '/tariffs', 201, rate);
+      const step = async (action: string) =>
+        expect(
+          await call(a.token, demo + '/simulation/step', 201, { action }),
+        ).toMatchObject({ action, simulated: true });
+      await step('enter');
+      expect(
+        (await call(a.token, demo + '/map', 200)).spaces[0].simulated,
+      ).toBe(true);
+      await sql`update parking_sessions set entered_at=now()-interval '2 minutes' where organization_id=${id} and is_simulated`;
+      await step('exit');
+      expect(await call(a.token, demo + '/dashboard', 200)).toMatchObject({
+        total: '0',
+        simulation: { amount: '125' },
+      });
+      expect(await call(a.token, demo + '/sessions/unpaid', 200)).toEqual([]);
+      await step('fault');
+      expect((await call(a.token, demo + '/map', 200)).spaces[0].state).toBe(
+        'out_of_service',
+      );
+      await step('repair');
+      expect((await call(a.token, demo + '/map', 200)).spaces[0].state).toBe(
+        'free',
+      );
       for (const role of ['admin', 'operator', 'cashier', 'auditor']) {
         await sql`update memberships set role_id=(select id from roles where organization_id=${id} and key=${role}) where organization_id=${id} and user_id=${member.id}`;
+        await call(member.token, site + '/map', 200);
+        await call(
+          member.token,
+          site + '/dashboard',
+          ['admin', 'auditor'].includes(role) ? 200 : 403,
+        );
+        await call(
+          member.token,
+          demo + '/simulation/step',
+          role === 'admin' ? 201 : 403,
+          { action: 'fault' },
+        );
         await call(member.token, current, role === 'auditor' ? 403 : 200);
         if (role !== 'auditor')
           expect(

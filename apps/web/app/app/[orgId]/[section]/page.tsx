@@ -4,7 +4,10 @@ import { apiFetch, organization, facilityPath } from '../../../../lib/api';
 import { Parking } from '../../../parking';
 import { Alert } from '@parkos/ui';
 import { Guide } from '../../../guide';
+import { LivePage } from '../../../live';
 const titles = {
+  mapa: 'Mapa en vivo',
+  panel: 'Panel',
   caja: 'Caja',
   consola: 'Consola',
   tarifas: 'Tarifas',
@@ -19,6 +22,8 @@ export default async function Page({
 }) {
   const { orgId, section } = await params;
   if (
+    section !== 'mapa' &&
+    section !== 'panel' &&
     section !== 'caja' &&
     section !== 'plazas' &&
     section !== 'tarifas' &&
@@ -33,6 +38,32 @@ export default async function Page({
   const facility = q.facility
     ? list.data.find((f) => f.id === q.facility)
     : list.data[0];
+  if (section === 'mapa' || section === 'panel') {
+    if (
+      section === 'panel' &&
+      !['owner', 'admin', 'auditor'].includes(org.current.role)
+    )
+      return <Alert>Sin permiso</Alert>;
+    if (!facility && q.facility) notFound();
+    return (
+      <>
+        <h1>{titles[section]}</h1>
+        {facility ? (
+          <LivePage
+            key={facility.id + section}
+            facility={facility}
+            list={list.data}
+            role={org.current.role}
+            panel={section === 'panel'}
+          />
+        ) : (
+          <a className="link" href={'/app/' + orgId + '/instalaciones'}>
+            Ir a Instalaciones
+          </a>
+        )}
+      </>
+    );
+  }
   if (!facility) {
     if (q.facility) notFound();
     return (

@@ -224,7 +224,7 @@ test('las respuestas preservan las cadenas almacenadas', () => {
     userId: id,
     organizations: [{ ...org, id, role: 'owner' }],
   };
-  const row = { ...site, id, organizationId: id };
+  const row = { ...site, isDemo: false, id, organizationId: id };
   expect(me.parse(profile)).toEqual(profile);
   expect(facility.parse(row)).toEqual(row);
 });

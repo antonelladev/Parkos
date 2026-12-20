@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   pgTable,
   integer,
+  smallint,
   bigint,
   numeric,
   uniqueIndex,
@@ -87,6 +88,7 @@ export const facilities = pgTable(
     organizationId: organizationId(),
     name: text().notNull(),
     timezone: text().notNull(),
+    isDemo: boolean('is_demo').default(false).notNull(),
     currency: char({ length: 3 }).notNull(),
     createdAt: createdAt(),
   },
@@ -117,12 +119,16 @@ export const spaces = pgTable(
   'spaces',
   {
     ...scoped(),
+    posX: smallint('pos_x').notNull(),
+    posY: smallint('pos_y').notNull(),
+    rotation: smallint().default(0).notNull(),
     zone: text().default('General').notNull(),
     label: text().notNull(),
     status: text().default('active').notNull(),
   },
   (t) => [
     facilityFk(t),
+    uniqueIndex('space_cell').on(t.facilityId, t.posX, t.posY),
     unique().on(t.facilityId, t.label),
     unique().on(t.organizationId, t.facilityId, t.id, t.vehicleType),
   ],
@@ -159,6 +165,7 @@ export const parkingSessions = pgTable(
   'parking_sessions',
   {
     ...scoped(),
+    isSimulated: boolean('is_simulated').default(false).notNull(),
     plate: text().notNull(),
     spaceId: uuid('space_id'),
     tariffVersionId: uuid('tariff_version_id').notNull(),

@@ -199,6 +199,32 @@ test('Registro, instalaciones, aislamiento, operador y salida', async ({
       page.getByRole('status').filter({ hasText: 'Faltante BOB 0,25' }),
     ).toBeVisible();
     await audit();
+    await test.step('Demostración en mapa y panel', async () => {
+      await nav.getByRole('link', { name: 'Instalaciones' }).click();
+      await page.getByLabel('Nombre').fill('Patio');
+      await page.getByLabel(/Instalación de demostración/).check();
+      await page.getByRole('button', { name: 'Crear instalación' }).click();
+      await page.getByRole('link', { name: 'Plazas de Patio' }).click();
+      await page.getByRole('button', { name: 'Crear plazas' }).click();
+      await expect(page.getByText('A-1 · Auto · Libre')).toBeVisible();
+      await nav.getByRole('link', { name: 'Tarifas' }).click();
+      await page
+        .getByLabel('Precio de cada tramo', { exact: true })
+        .fill('1,25');
+      await page.getByLabel('Por hora').fill('4');
+      await page.getByLabel('Por día').fill('25');
+      await page.getByRole('button', { name: 'Guardar tarifa' }).click();
+      await expect(page.getByText(/Versión 1/)).toBeVisible();
+      await nav.getByRole('link', { name: 'Mapa en vivo' }).click();
+      await page.getByRole('button', { name: 'Simular entrada' }).click();
+      await expect(
+        page.locator('svg text').filter({ hasText: /^SIM$/ }),
+      ).toBeVisible();
+      await audit();
+      await nav.getByRole('link', { name: 'Panel' }).click();
+      await expect(page.getByText('0 reales · 1 simuladas')).toBeVisible();
+      await audit();
+    });
     await safe();
     await logout();
     await enter(b);

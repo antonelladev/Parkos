@@ -74,3 +74,33 @@ export async function cashAction(
   }
   throw Error('Ruta inválida');
 }
+
+function site(org: string, id: string) {
+  return facilityPath(z.uuid().parse(org)) + '/' + z.uuid().parse(id) + '/';
+}
+export async function snapshot(org: string, id: string, panel: boolean) {
+  const base = site(org, id);
+  return panel
+    ? apiFetch(base + 'dashboard', c.dashboard)
+    : apiFetch(base + 'map', c.liveMap);
+}
+export async function changeMap(
+  org: string,
+  id: string,
+  key: string,
+  space: string | null,
+  body: object | null,
+) {
+  const base = site(org, id);
+  if (!space)
+    return apiFetch(
+      base + 'simulation/step',
+      c.simulation,
+      c.step.parse(body),
+      key,
+    );
+  const path = base + 'spaces/' + z.uuid().parse(space);
+  return body
+    ? apiFetch(path + '/layout', c.layout, c.layout.parse(body), key, 'PATCH')
+    : apiFetch(path, z.null(), {}, key, 'DELETE');
+}

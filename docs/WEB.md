@@ -34,3 +34,11 @@ Plazas permite crear series por zona y cambiar disponibilidad. Tarifas acepta pu
 ## Caja
 
 Desde Caja se abre el turno propio y se cuenta a ciegas al cerrar. El resultado muestra esperado, contado y sobrante, faltante o cuadre. Dueño y administrador ven los cierres en hora local. Consola permite cobrar salidas pendientes en efectivo con vista previa del vuelto o mediante QR simulado. Actualizar consulta el estado del servidor. Un QR pendiente debe confirmarse o cancelarse antes de cerrar.
+
+## Mapa en vivo y Panel
+
+En Instalaciones se puede marcar la instalación como DEMO únicamente al crearla. En Plazas, Acomodar permite seleccionar con clic, Enter o espacio, mover con flechas, girar y confirmar el borrado en línea. Los cambios se guardan inmediatamente.
+
+Mapa en vivo (mapa) actualiza el SVG y la lista cada dos segundos con la pestaña visible. En DEMO los gestores pueden simular entradas con tarifa, salidas, fallas y reparaciones. El modo automático elige una acción cada tres segundos y termina al salir. Las sesiones de prueba llevan SIM.
+
+Panel (panel) actualiza cada diez segundos para propietario, administrador y auditor. Muestra ocupación, ingresos del día local, sesiones e incidencias. El importe de sesiones simuladas aparece aparte. El auditor ve la incidencia de cierre sin enlace a la caja restringida.

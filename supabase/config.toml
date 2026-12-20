@@ -6,3 +6,6 @@ major_version = 17
 [db.seed]
 enabled = true
 sql_paths = ["./seed.sql"]
+# La web y el API no usan la API de datos de Supabase; en producción también debe ir desactivada.
+[api]
+enabled = false

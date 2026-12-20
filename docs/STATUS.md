@@ -54,6 +54,7 @@ _Última actualización: 2026-12-20 · por Claude_
 | P2-L3 Mapa en vivo, editor de plazas, simulador rotulado y panel del dueño | #13 | En la Mac: estáticas, unitarias 54/54, integración 11/11 (ampliada), migración con `migration up` y copia previa; E2E en CI |
 | Seguridad: tablas cerradas a la API de datos de Supabase + recorrido de un día (`scripts/demo-day.mjs`) | #14 | En la Mac (Node 24.18): estáticas, unitarias 54/54, integración 12/12, migración sin cambio de filas, recorrido 10/10 etapas; E2E en CI |
 | Propuesta del marketplace, ADR-0005 y paquete M-L1 | — | Revisión documental; sin código |
+| M-L1 Marketplace: publicaciones, horarios, búsqueda y reservas (API) | #17 | En la Mac: estáticas, unitarias 57/57, integración 12/12, `migration up` sin pérdida de filas; E2E y build no ejecutados |
 
 ## Riesgos y pendientes de seguridad (antes de publicar)
 
@@ -86,4 +87,4 @@ _Última actualización: 2026-12-20 · por Claude_
 
 1. Propietaria: fusionar el PR de despliegue y seguir los 5 pasos de `docs/DEPLOY.md` (contraseña de `parkos_api`, confirmación de correo, Data API, Render, Site URL).
 2. Claude: con la dirección de Render, apuntar `parkos.antonella.cloud` en Cloudflare y probar el día completo contra la demo.
-3. Marketplace: despachar M-L1 (`docs/codex/tasks/M-L1.md`) a Codex y, en paralelo, preparar las entrevistas del M-L0.
+3. Marketplace: fusionar M-L1 y redactar M-L2 (app del conductor con Expo), que debe resolver que el registro de entradas respete las reservas. En paralelo, preparar las entrevistas del M-L0.

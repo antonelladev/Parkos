@@ -65,3 +65,11 @@ La migración 20261222000000_map agrega facilities.is_demo inmutable para authen
 spaces tiene pos_x y pos_y de 0 a 59, únicos por instalación como par, y rotation en cuartos de vuelta expresados en grados. El relleno ordena por zona y etiqueta en bloques de diez columnas y sesenta filas. El API asigna el primer hueco en ese orden bajo bloqueo por instalación. Capacidad máxima de 3600 plazas por instalación. La FK de sesiones conserva el historial.
 
 dashboard.read se asigna a owner, admin y auditor en organizaciones nuevas y existentes. app.dashboard_cash comprueba ese permiso y limita la consulta de caja a totales e identificadores de incidencias.
+
+## Marketplace M-L1
+
+La migración aditiva 20261224000000 incorpora listings (una por instalación y tipo), listing_windows (día local 0–6, exclusión GiST de solapes) y bookings. Cada tabla fuerza RLS y api_only. Owner y admin reciben listings.manage y bookings.manage en organizaciones nuevas y existentes. La instalación determina is_demo. Las FK compuestas conservan organización, instalación y tipo entre publicación, plaza, reserva y versión tarifaria.
+
+El conductor inserta con auth.uid() y solo lee o cancela sus reservas. El gestor decide en su organización. El trigger de estado permite requested a confirmed, rejected, cancelled o expired y confirmed a cancelled. La exclusión GiST protege los períodos [inicio, fin) de una misma plaza en requested y confirmed. El precio se conserva en quoted_cents bigint y currency. La búsqueda ignora solicitudes vencidas y la siguiente alta de reserva en esa instalación materializa expired bajo bloqueo transaccional. No hay tarea periódica.
+
+Las funciones SECURITY DEFINER limitan el acceso transversal a sesiones del API y administración local con identidad. market_options une ventanas contiguas en la zona IANA de la instalación, consulta disponibilidad y proyecta coordenadas redondeadas. booking_location exige conductor y confirmación. lock_listing reutiliza el bloqueo de la instalación. El trigger market_event conserva una lista cerrada de acciones y escribe auditoría y outbox en la misma transacción, solo con identificadores y marca demo en el payload. El reemplazo de horarios actualiza la publicación una vez. La auditoría de expiración registra al actor que provocó la limpieza y deja decided_by nulo.

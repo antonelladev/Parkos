@@ -1,5 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
+  customType,
+  time,
   pgTable,
   integer,
   smallint,
@@ -311,5 +313,97 @@ export const providerEvents = pgTable(
       ],
     }),
     index('provider_payment').on(t.organizationId, t.facilityId, t.paymentId),
+  ],
+).enableRLS();
+
+export const listings = pgTable(
+  'listings',
+  {
+    ...scoped(),
+    title: text().notNull(),
+    description: text().default('').notNull(),
+    address: text().notNull(),
+    lat: numeric({ precision: 9, scale: 6 }).notNull(),
+    lng: numeric({ precision: 9, scale: 6 }).notNull(),
+    status: text().default('draft').notNull(),
+    isDemo: boolean('is_demo').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    facilityFk(t),
+    unique().on(t.organizationId, t.id),
+    unique().on(t.organizationId, t.facilityId, t.id, t.vehicleType),
+    unique().on(t.facilityId, t.vehicleType),
+    index('listing_search').on(t.status, t.lat, t.lng),
+  ],
+).enableRLS();
+export const listingWindows = pgTable(
+  'listing_windows',
+  {
+    organizationId: organizationId(),
+    listingId: uuid('listing_id').notNull(),
+    weekday: smallint().notNull(),
+    startsAt: time('starts_at').notNull(),
+    endsAt: time('ends_at').notNull(),
+  },
+  (t) => [
+    primaryKey({
+      columns: [t.organizationId, t.listingId, t.weekday, t.startsAt],
+    }),
+    foreignKey({
+      columns: [t.organizationId, t.listingId],
+      foreignColumns: [listings.organizationId, listings.id],
+    }),
+  ],
+).enableRLS();
+const range = customType<{ data: string }>({ dataType: () => 'tstzrange' });
+export const bookings = pgTable(
+  'bookings',
+  {
+    ...scoped(),
+    listingId: uuid('listing_id').notNull(),
+    spaceId: uuid('space_id').notNull(),
+    driverId: actor('driver_id'),
+    period: range('period').notNull(),
+    status: text().default('requested').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true })
+      .default(sql`clock_timestamp()+interval '15 minutes'`)
+      .notNull(),
+    quotedCents: money('quoted_cents'),
+    currency: char({ length: 3 }).notNull(),
+    tariffVersionId: uuid('tariff_version_id').notNull(),
+    isDemo: boolean('is_demo').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .default(sql`clock_timestamp()`)
+      .notNull(),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    decidedBy: uuid('decided_by').references(() => users.id),
+  },
+  (t) => [
+    facilityFk(t),
+    index('booking_scope').on(
+      t.organizationId,
+      t.facilityId,
+      t.status,
+      t.expiresAt,
+    ),
+    index('booking_driver').on(t.driverId),
+    ...(
+      [
+        [listings, t.listingId],
+        [spaces, t.spaceId],
+        [tariffVersions, t.tariffVersionId],
+      ] as const
+    ).map(([table, column]) =>
+      foreignKey({
+        columns: [t.organizationId, t.facilityId, column, t.vehicleType],
+        foreignColumns: [
+          table.organizationId,
+          table.facilityId,
+          table.id,
+          table.vehicleType,
+        ],
+      }),
+    ),
   ],
 ).enableRLS();

@@ -57,6 +57,10 @@ export const apiError = z.object({
       'space_occupied',
       'space_unavailable',
       'missing_tariff',
+      'listing_incomplete',
+      'booking_unavailable',
+      'own_listing',
+      'booking_state',
       'already_closed',
       'shift_open',
       'shift_required',
@@ -248,3 +252,108 @@ export const dashboard = z.object({
     }),
   ),
 });
+
+const listingFields = {
+  vehicleType,
+  title: z.string().trim().min(3).max(80),
+  description: z.string().max(1000),
+  address: z.string().trim().min(1),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  status: z.enum(['draft', 'published', 'paused']),
+};
+export const newListing = z.strictObject({
+  ...listingFields,
+  description: listingFields.description.default(''),
+  status: listingFields.status.default('draft'),
+});
+export const editListing = z
+  .strictObject(listingFields)
+  .partial()
+  .refine((v) => Object.keys(v).length > 0);
+const clock = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/);
+export const listingWindows = z.strictObject({
+  windows: z
+    .array(
+      z
+        .strictObject({
+          weekday: z.int().min(0).max(6),
+          startsAt: clock,
+          endsAt: z.union([clock, z.literal('24:00')]),
+        })
+        .refine((w) => w.startsAt < w.endsAt),
+    )
+    .refine((rows) => {
+      const ordered = [...rows].sort(
+        (a, b) => a.weekday - b.weekday || a.startsAt.localeCompare(b.startsAt),
+      );
+      return ordered.every(
+        (w, i) =>
+          !i ||
+          ordered[i - 1]!.weekday !== w.weekday ||
+          ordered[i - 1]!.endsAt <= w.startsAt,
+      );
+    }),
+});
+const period = {
+  from: z.iso.datetime({ offset: true }),
+  to: z.iso.datetime({ offset: true }),
+};
+function validPeriod(p: { from: string; to: string }) {
+  const start = Date.parse(p.from),
+    duration = Date.parse(p.to) - start;
+  return start > Date.now() && duration >= 1800000 && duration <= 604800000;
+}
+export const requestBooking = z
+  .strictObject({ ...period, listingId: z.uuid() })
+  .refine(validPeriod);
+const coordinate = z.string().trim().min(1).pipe(z.coerce.number());
+export const marketSearch = z
+  .strictObject({
+    ...period,
+    vehicleType,
+    lat: coordinate.pipe(listingFields.lat),
+    lng: coordinate.pipe(listingFields.lng),
+    radiusKm: coordinate.pipe(z.number().positive().max(10)),
+  })
+  .refine(validPeriod);
+export const quote = z.strictObject({
+  amountCents: cents,
+  currency: z.string().length(3),
+});
+const locationFields = { lat: listingFields.lat, lng: listingFields.lng };
+export const marketListing = z.strictObject({
+  id: z.uuid(),
+  title: listingFields.title,
+  vehicleType,
+  distanceKm: z.number(),
+  approximateLocation: z.strictObject(locationFields),
+  quote,
+  demo: z.boolean(),
+});
+export const booking = z
+  .object({
+    id: z.uuid(),
+    listingId: z.uuid(),
+    spaceId: z.uuid(),
+    status: z.enum([
+      'requested',
+      'confirmed',
+      'cancelled',
+      'expired',
+      'rejected',
+    ]),
+    from: z.coerce.date(),
+    to: z.coerce.date(),
+    expiresAt: z.coerce.date(),
+    quote,
+    demo: z.boolean(),
+    address: z.string().optional(),
+    lat: listingFields.lat.optional(),
+    lng: listingFields.lng.optional(),
+  })
+  .refine(
+    (v) =>
+      v.status === 'confirmed' ||
+      (v.address === undefined && v.lat === undefined && v.lng === undefined),
+  );

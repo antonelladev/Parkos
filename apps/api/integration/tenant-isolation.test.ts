@@ -149,7 +149,22 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       };
       const entry = { plate: 'ab-123', vehicleType: 'car' };
       const webhook = '/v1/providers/simulated/webhook';
+      const market = '/v1/marketplace',
+        offers = market + '/listings',
+        requests = market + '/bookings',
+        managed = tenant + '/bookings';
       const cases = [
+        { method: 'POST', url: parking + '/listings' },
+        { method: 'PATCH', url: parking + '/listings/:listingId' },
+        { method: 'PUT', url: parking + '/listings/:listingId/windows' },
+        { method: 'GET', url: offers },
+        { method: 'GET', url: offers + '/:listingId' },
+        { method: 'GET', url: requests },
+        { method: 'POST', url: requests },
+        { method: 'POST', url: requests + '/:id/cancel' },
+        { method: 'GET', url: managed },
+        { method: 'POST', url: managed + '/:id/confirm' },
+        { method: 'POST', url: managed + '/:id/reject' },
         { method: 'GET', url: parking + '/map' },
         { method: 'GET', url: parking + '/dashboard' },
         {
@@ -236,7 +251,7 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       for (const c of matrix) {
         const url = c.url
           .replace(':orgId', id)
-          .replace(/:(facility|space|session|payment)Id/g, () =>
+          .replace(/:(facility|space|session|payment|listing)Id|:id/g, () =>
             crypto.randomUUID(),
           );
         const before = await counts();
@@ -244,7 +259,7 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
           app.inject({
             method: c.method,
             url,
-            payload: 'body' in c ? c.body : undefined,
+            payload: 'body' in c ? (c.body as object) : undefined,
             headers: token
               ? {
                   authorization: 'Bearer ' + token,
@@ -589,6 +604,155 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         ).id;
       await call(a.token, demo + '/spaces', 201, { ...batch, count: 1 });
       await call(a.token, demo + '/tariffs', 201, rate);
+      const publish = async (
+        method: 'PATCH' | 'PUT',
+        url: string,
+        payload: Record<string, unknown>,
+        status = 201,
+      ) => {
+        const res = await app.inject({
+          method,
+          url,
+          payload,
+          headers: {
+            authorization: 'Bearer ' + a.token,
+            'idempotency-key': crypto.randomUUID(),
+          },
+        });
+        expect(res.statusCode).toBe(status);
+      };
+      const exact = {
+        address: 'Calle privada 123',
+        lat: -16.512347,
+        lng: -68.123456,
+      };
+      const offer = await call(a.token, demo + '/listings', 201, {
+        ...exact,
+        title: 'Garaje',
+        vehicleType: 'car',
+      });
+      const item = demo + '/listings/' + offer.id;
+      expect(offer.demo).toBe(true);
+      await publish('PATCH', item, { status: 'published' }, 409);
+      const day = new Date(Date.now() + 3 * 86400000);
+      day.setUTCHours(14, 0, 0, 0);
+      const interval = {
+        from: day.toISOString(),
+        to: new Date(+day + 3600000).toISOString(),
+      };
+      const query =
+        '?' +
+        new URLSearchParams({
+          ...interval,
+          vehicleType: 'car',
+          lat: '-16.512',
+          lng: '-68.123',
+          radiusKm: '1',
+        });
+      const detail = offers + '/' + offer.id + query;
+      await call(b.token, detail, 404);
+      await publish('PUT', item + '/windows', {
+        windows: [
+          { weekday: day.getUTCDay(), startsAt: '10:00', endsAt: '11:00' },
+        ],
+      });
+      await publish('PATCH', item, { status: 'published' });
+      const result = await call(b.token, detail, 200);
+      expect(result).toEqual({
+        id: offer.id,
+        title: 'Garaje',
+        vehicleType: 'car',
+        demo: true,
+        distanceKm: expect.any(Number),
+        approximateLocation: { lat: -16.512, lng: -68.123 },
+        quote: { currency: 'BOB', amountCents: '450' },
+      });
+      expect(await call(b.token, offers + query, 200)).toContainEqual(result);
+      const requestBody = { listingId: offer.id, ...interval };
+      await call(a.token, requests, 409, requestBody);
+      const bookingRace = await Promise.all(
+        [b, member].map((user) =>
+          app.inject({
+            method: 'POST',
+            url: requests,
+            payload: requestBody,
+            headers: {
+              authorization: 'Bearer ' + user.token,
+              'idempotency-key': crypto.randomUUID(),
+            },
+          }),
+        ),
+      );
+      expect(bookingRace.map((r) => r.statusCode).sort()).toEqual([201, 409]);
+      const [driver, stranger] =
+        bookingRace[0]!.statusCode === 201 ? [b, member] : [member, b];
+      const winner = bookingRace.find((r) => r.statusCode === 201)!.json();
+      expect(winner).toMatchObject({
+        demo: true,
+        status: 'requested',
+        quote: result.quote,
+      });
+      const decision = root + '/' + id + '/bookings/' + winner.id;
+      await call(member.token, decision + '/confirm', 403, {});
+      await call(
+        stranger.token,
+        requests + '/' + winner.id + '/cancel',
+        404,
+        {},
+      );
+      expect(await call(stranger.token, requests, 200)).toEqual([]);
+      expect((await call(driver.token, requests, 200))[0]).not.toHaveProperty(
+        'address',
+      );
+      await sql.begin(async (tx) => {
+        await tx`set local role authenticated`;
+        await tx`select set_config('request.jwt.claims',${JSON.stringify({ sub: stranger.id })},true)`;
+        expect(
+          await tx`select id from bookings where id=${winner.id}`,
+        ).toHaveLength(0);
+        expect(
+          await tx`update bookings set status='cancelled' where id=${winner.id} returning id`,
+        ).toHaveLength(0);
+      });
+      await expect(sql`insert into bookings(organization_id,facility_id,listing_id,space_id,vehicle_type,period,quoted_cents,currency,tariff_version_id,is_demo,driver_id)
+ select organization_id,facility_id,listing_id,space_id,vehicle_type,period,quoted_cents,currency,tariff_version_id,is_demo,driver_id from bookings where id=${winner.id}`).rejects.toMatchObject(
+        { code: '23P01' },
+      );
+      await sql`update bookings set expires_at=now()-interval '1 minute' where id=${winner.id}`;
+      await call(a.token, decision + '/confirm', 409, {});
+      const next = await call(driver.token, requests, 201, requestBody);
+      expect(
+        await call(a.token, root + '/' + id + '/bookings', 200),
+      ).toContainEqual(
+        expect.objectContaining({ id: winner.id, status: 'expired' }),
+      );
+      await call(
+        a.token,
+        root + '/' + id + '/bookings/' + next.id + '/confirm',
+        201,
+        {},
+      );
+      expect(await call(driver.token, requests, 200)).toContainEqual(
+        expect.objectContaining({
+          ...exact,
+          id: next.id,
+          status: 'confirmed',
+          demo: true,
+        }),
+      );
+      expect(await call(stranger.token, requests, 200)).toEqual([]);
+      await call(driver.token, requests + '/' + next.id + '/cancel', 201, {});
+      expect(
+        JSON.stringify(await call(driver.token, requests, 200)),
+      ).not.toContain(exact.address);
+      const last = await call(driver.token, requests, 201, requestBody);
+      await call(
+        a.token,
+        root + '/' + id + '/bookings/' + last.id + '/reject',
+        201,
+        {},
+      );
+      expect(JSON.stringify(await emitted())).not.toContain(exact.address);
       const step = async (action: string) =>
         expect(
           await call(a.token, demo + '/simulation/step', 201, { action }),
@@ -663,6 +827,9 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
             await tx`delete from payments where organization_id=${id}`;
             await tx`delete from cash_shifts where organization_id=${id}`;
             await tx`delete from parking_sessions where organization_id=${id}`;
+            await tx`delete from bookings where organization_id=${id}`;
+            await tx`delete from listing_windows where organization_id=${id}`;
+            await tx`delete from listings where organization_id=${id}`;
             await tx`delete from tariff_versions where organization_id=${id}`;
             await tx`delete from spaces where organization_id=${id}`;
             await tx`delete from facilities where organization_id=${id}`;

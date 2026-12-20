@@ -83,6 +83,9 @@ function facility(
   return tx`insert into public.facilities(organization_id,name,timezone,currency) values (${org},'Test',${zone},${currency})`;
 }
 const tables = [
+  'listings',
+  'listing_windows',
+  'bookings',
   'organizations',
   'permissions',
   'roles',

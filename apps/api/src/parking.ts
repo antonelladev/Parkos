@@ -9,6 +9,10 @@ import { Failure } from './auth.js';
 import { cash } from './cash.js';
 import type { SimulatedProvider } from './provider.js';
 const conflicts = {
+  listing_incomplete: 'Faltan horarios, plaza activa o tarifa',
+  booking_unavailable: 'No hay plaza disponible para ese horario',
+  own_listing: 'No puedes reservar tu publicación',
+  booking_state: 'La reserva ya no admite esa operación',
   demo_required: 'Solo se puede simular en una instalación de demostración',
   space_history: 'Esta plaza tiene historial; márcala fuera de servicio',
   cell_taken: 'Otra plaza ocupa esa celda',
@@ -35,7 +39,7 @@ export function parse<S extends z.ZodType>(schema: S, value: unknown) {
   if (!result.success) throw new Failure(400);
   return result.data;
 }
-type Permission = (
+export type Permission = (
   permission: string,
   prepare: (
     req: FastifyRequest,

@@ -30,7 +30,7 @@ export async function cash(
 ) {
   const scope = sql`organization_id=${org} and facility_id=${f}`;
   const mine = sql`${scope} and cashier_id=auth.uid() and status='open'`;
-  const closedFields = sql`id,cashier_id as "cashierId",closed_at as "closedAt",expected_cash_cents::text as expected,counted_cents::text as counted,difference_cents::text as difference,currency`;
+  const closedFields = sql`id,cashier_id as "cashierId",cashier_id=auth.uid() as mine,closed_at as "closedAt",expected_cash_cents::text as expected,counted_cents::text as counted,difference_cents::text as difference,currency`;
   const paymentFields = sql`id,session_id as "sessionId",method,status,amount_cents::text as amount,received_cents::text as received,change_cents::text as change,provider_reference as reference,is_simulated as simulated`;
   function show(row: Record<string, unknown>) {
     return c.payment.parse({

@@ -678,7 +678,11 @@ function Cash({
           <h2 className="text-xl font-bold">Últimos cierres</h2>
           {closures.map((r) => (
             <Card key={r.id} className="grid gap-2 p-5">
-              <p>Cajero {r.cashierId}</p>
+              <p>
+                {r.mine
+                  ? 'Tu caja'
+                  : `Otro cajero (código ${r.cashierId.slice(0, 8)})`}
+              </p>
               <p>
                 {new Date(r.closedAt).toLocaleString('es-BO', {
                   timeZone: facility.timezone,

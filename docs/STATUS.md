@@ -1,10 +1,10 @@
 # STATUS — Parkos
 
-_Última actualización: 2026-12-19 · por Claude_
+_Última actualización: 2026-12-20 · por Claude_
 
 ## Fase actual
 
-**Fase 2 — Operación diaria, lote 1 de 3 en revisión.** Fase 1 completa y fusionada (#1–#9). El lote 1 (plazas, tarifas, entradas y salidas) está en la rama `codex/P2-L1-entradas-salidas`. Sin despliegues ni gastos.
+**Fase 2 — Operación diaria, lote 2 de 3 en revisión.** Lote 1 fusionado (#10). El lote 2 (cobro en efectivo, QR simulado y caja) está en el PR #11. Sin despliegues ni gastos.
 
 ## Dónde vive el trabajo
 
@@ -34,18 +34,19 @@ _Última actualización: 2026-12-19 · por Claude_
 
 ## Completado
 
-| Tarea                                                                             | PR   | Verificación                                                                                                                           |
-| --------------------------------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Fase 0: contexto, CLAUDE/AGENTS, DISCOVERY, ADR 0001–0004, plan                   | #1   | Revisión documental                                                                                                                    |
-| P1-01 Monorepo base                                                               | #2   | Local Node 24.18                                                                                                                       |
-| P1-02 CI GitHub Actions                                                           | #3   | CI verde Node 26.15.1                                                                                                                  |
-| P1-03 Base de datos, organizaciones, roles, RLS forzado                           | #4   | db:reset + integración 3/3 en la Mac; CI `integration` verde. Revisión: catálogo de permisos movido a la migración                     |
-| P1-09 Tokens y 9 componentes, temas oscuro/claro                                  | #5   | test 4, axe sin violaciones, check:contrast 45+45 pares; CI verde                                                                      |
-| P1-04 Autenticación JWT (ES256/JWKS) y autorización con RLS por petición          | #6   | test 11, integración 5/5, 24 curl, 60 peticiones intercaladas; CI verde                                                                |
-| P1-10 Web: registro, login, organización, instalaciones                           | #7   | test 32, E2E Playwright 3× verde en la Mac; CI verde (job `integration` fijado a ubuntu-24.04 porque Playwright 1.60 no soporta 26.04) |
-| P1-05/06 Aislamiento obligatorio por ruta, Idempotency-Key, auditoría append-only | #8   | test 42, integración 2/2, E2E 3/3 y 10/10 con CPU ×5; CI verde tras el arreglo f79e7f2                                                 |
-| P1-07 Outbox transaccional y worker                                               | #9   | test 44, integración 3/3 (2 workers × 200 eventos, reinicio, 10 intentos), E2E 3/3                                                     |
-| P2-L1 Plazas, tarifas, entradas y salidas                                         | rama | Comprobaciones estáticas y de integración verdes en la Mac; E2E pendiente de CI                                                        |
+| Tarea                                                                             | PR  | Verificación                                                                                                                           |
+| --------------------------------------------------------------------------------- | --- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Fase 0: contexto, CLAUDE/AGENTS, DISCOVERY, ADR 0001–0004, plan                   | #1  | Revisión documental                                                                                                                    |
+| P1-01 Monorepo base                                                               | #2  | Local Node 24.18                                                                                                                       |
+| P1-02 CI GitHub Actions                                                           | #3  | CI verde Node 26.15.1                                                                                                                  |
+| P1-03 Base de datos, organizaciones, roles, RLS forzado                           | #4  | db:reset + integración 3/3 en la Mac; CI `integration` verde. Revisión: catálogo de permisos movido a la migración                     |
+| P1-09 Tokens y 9 componentes, temas oscuro/claro                                  | #5  | test 4, axe sin violaciones, check:contrast 45+45 pares; CI verde                                                                      |
+| P1-04 Autenticación JWT (ES256/JWKS) y autorización con RLS por petición          | #6  | test 11, integración 5/5, 24 curl, 60 peticiones intercaladas; CI verde                                                                |
+| P1-10 Web: registro, login, organización, instalaciones                           | #7  | test 32, E2E Playwright 3× verde en la Mac; CI verde (job `integration` fijado a ubuntu-24.04 porque Playwright 1.60 no soporta 26.04) |
+| P1-05/06 Aislamiento obligatorio por ruta, Idempotency-Key, auditoría append-only | #8  | test 42, integración 2/2, E2E 3/3 y 10/10 con CPU ×5; CI verde tras el arreglo f79e7f2                                                 |
+| P1-07 Outbox transaccional y worker                                               | #9  | test 44, integración 3/3 (2 workers × 200 eventos, reinicio, 10 intentos), E2E 3/3                                                     |
+| P2-L1 Plazas, tarifas, entradas y salidas                                         | #10 | Estáticas e integración en la Mac; E2E en CI                                                                                           |
+| P2-L2 Cobro en efectivo, QR simulado, apertura y cierre de caja                   | #11 | En la Mac: estáticas, unitarias 48/48, integración 11/11, migración con `migration up`; E2E en CI                                      |
 
 ## Riesgos y pendientes de seguridad (antes de publicar)
 
@@ -73,8 +74,7 @@ _Última actualización: 2026-12-19 · por Claude_
 
 ## Siguiente tarea concreta
 
-1. Propietaria: fusionar el PR del lote 1 cuando su CI esté verde.
-2. Lote 2: cobro en efectivo, QR simulado y rotulado, apertura y cierre de caja con diferencias.
-3. Lote 3: mapa en vivo, editor simple, simulador y panel del dueño.
-4. Pospuesto con acuerdo de la propietaria: modo sin internet (necesario antes de operar con mala conexión), tarifa nocturna, ticket QR firmado, invitaciones y landing.
-5. Antes de publicar: D4 hosting, video sin emblemas de marca, límite de peticiones y CSP.
+1. Propietaria: probar y fusionar el PR #11 (lote 2) cuando su CI esté verde.
+2. Lote 3: mapa en vivo, editor simple, simulador y panel del dueño.
+3. Pospuesto con acuerdo de la propietaria: modo sin internet (necesario antes de operar con mala conexión), tarifa nocturna, ticket QR firmado, invitaciones y landing.
+4. Antes de publicar: `NODE_ENV=production` y secreto propio del proveedor simulado (si no, se pueden simular pagos), D4 hosting, video sin emblemas de marca, límite de peticiones y CSP.

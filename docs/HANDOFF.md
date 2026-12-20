@@ -1,29 +1,33 @@
-# HANDOFF — Fase 2, lote 1
+# HANDOFF — Fase 2, lote 2
 
-2026-12-19. Contrato: `docs/codex/tasks/P2-L1.md`. El traspaso de Fase 1 está en el historial de git.
+2026-12-20. Contrato: `docs/codex/tasks/P2-L2.md`. PR #11. El traspaso del lote 1 está en el historial de git.
 
 ## Qué hay
 
-Plazas, tarifas versionadas y sesiones de entrada y salida, con sus pantallas Consola, Plazas y Tarifas. Código en `apps/api/src/parking.ts`, `apps/web/app/parking.tsx`, `packages/domain` (`calculateFee`) y la migración `20261220000000_parking.sql`.
+Turnos de caja (`cash_shifts`), pagos (`payments`) y eventos del proveedor (`provider_events`) en la migración `20261221000000_cash.sql`. API en `apps/api/src/cash.ts` y `provider.ts` (`SimulatedProvider` con webhook HMAC). Pantallas Caja y cobro en Consola en `apps/web/app/parking.tsx`. Las sesiones cerradas no se modifican: el pago es un estado aparte.
 
-La salida congela un importe **calculado**. No existe todavía registro de cobro. El lote 2 debe añadir el pago como estado separado, sin modificar sesiones cerradas.
+## Verificación
 
-## Verificación en la Mac (Node 24.18, el proyecto fija Node 26)
+| Comprobación                                         | Dónde      | Resultado                                                                                   |
+| ---------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------- |
+| format, lint, typecheck, build, test:boundaries      | Mac        | Correctos                                                                                   |
+| test (unitarias)                                     | Mac        | 48/48                                                                                       |
+| test:integration                                     | Mac        | 11/11 en la segunda corrida (la primera falló por formato de fecha en el cierre; corregido) |
+| Migración con `supabase migration up` y copia previa | Mac        | Aplicada, datos de la propietaria intactos                                                  |
+| typecheck, lint, test tras el ajuste de Claude       | Contenedor | Correctos                                                                                   |
+| E2E                                                  | CI         | Pendiente en el PR                                                                          |
 
-| Comprobación                                                | Resultado                                                                             |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| format:check, lint, typecheck, test, build, test:boundaries | Correctos                                                                             |
-| Migración sobre la base con datos, con copia previa         | Aplicada, datos conservados y permisos asignados a los roles existentes               |
-| test:integration                                            | 6 de DB, 4 del worker y 1 de API, correctas                                           |
-| E2E                                                         | No ejecutado en la Mac: los puertos 3000 y 3001 los usa la propietaria. Lo ejecuta CI |
+Claude escribió un ajuste pequeño: la lista de cierres muestra "Tu caja" u "Otro cajero (código …)" en vez del identificador completo (campo `mine` en el contrato `closure`).
 
 ## Para quien siga
 
-- **Nunca** `db:reset` en la Mac: la base contiene datos de la propietaria. Usar `supabase migration up`.
-- `test:boundaries` crea un archivo de sondeo dentro de `packages/domain`: no ejecutarlo a la vez que `build`.
-- La Mac no tiene `gh`. pnpm se carga con `. .corepack/env.sh`.
-- Un lote por hilo, una corrida completa de pruebas por lote.
+- **Nunca** `db:reset` en la Mac. Copias previas a la migración en `/tmp/parkos-backup-l2.sql` y `/tmp/parkos-backup-l2-completa.dump` (se pierden al reiniciar).
+- La Mac tiene la rama local `respaldo/P2-L2-docs-e2e-lote1` con un commit de documentación sin empujar (`12e6274`, resultado del E2E del lote 1). Decidir si se incorpora.
+- Tras fusionar, Parkos en la Mac debe reiniciarse para que el API cargue las rutas nuevas.
 
 ## Riesgos abiertos
 
-Los de `docs/STATUS.md`. Un miembro con acceso SQL directo y permiso para operar podría cerrar una sesión con un importe distinto del calculado: mantener el API como única vía de escritura. La consola muestra hasta 100 vehículos y se busca el resto por placa.
+- Sin nombres de usuario en la base: los cierres de otros cajeros se ven por código. Resolver con perfiles o invitaciones.
+- El QR se refresca con botón "Actualizar", no solo.
+- En producción, `NODE_ENV=production` es obligatorio; sin él, el API acepta el secreto de desarrollo y permite simular pagos.
+- E2E en CI: reaparece a veces el fallo conocido de hidratación de `/app` (ver STATUS).

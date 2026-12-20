@@ -173,6 +173,7 @@ export const currentShift = z.object({
 export const closure = z.object({
   id: z.uuid(),
   cashierId: z.uuid(),
+  mine: z.boolean(),
   closedAt: z.iso.datetime(),
   expected: cents,
   counted: cents,

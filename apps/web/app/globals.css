@@ -125,7 +125,7 @@ summary {
 }
 .cta.secondary:hover,
 :is(.workspace, .entry) summary:hover,
-nav small {
+nav [aria-disabled] small {
   background: var(--surface-raised);
 }
 .entry p .link {
@@ -168,7 +168,7 @@ details[open] summary:after {
   right: 1rem;
   top: 38%;
 }
-.workspace nav > * {
+.workspace nav :is(a, [aria-disabled]) {
   padding-inline: 0.625rem;
   border-radius: 0.5rem;
   text-align: left;
@@ -178,11 +178,11 @@ details[open] summary:after {
   box-shadow: inset 3px 0 var(--accent-text);
   color: var(--text);
 }
-.workspace nav span {
+.workspace nav [aria-disabled] {
   cursor: not-allowed;
   font-size: 0.875rem;
 }
-.workspace nav small {
+.workspace nav [aria-disabled] small {
   border: 1px solid var(--border);
   padding: 0.125rem 0.375rem;
   border-radius: 0.375rem;

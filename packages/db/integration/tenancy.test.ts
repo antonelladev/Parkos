@@ -310,3 +310,29 @@ it('protege las dos tablas y revierte instalación y emisión juntas', () =>
       await tx`select id from facilities where organization_id=${a.org} and name='Rollback'`,
     ).toHaveLength(0);
   }));
+
+it('la API de datos de Supabase no ve ni escribe tablas', async () => {
+  const policies = await db<
+    { tablename: string }[]
+  >`select t.tablename from pg_tables t
+ where t.schemaname='public' and t.rowsecurity and not exists(select from pg_policies p
+ where p.schemaname='public' and p.tablename=t.tablename and p.policyname='api_only' and p.permissive='RESTRICTIVE')`;
+  expect(policies).toEqual([]);
+  const gateway = new URL(url);
+  gateway.username = 'authenticator';
+  const outside = connect(gateway.href).$client;
+  try {
+    await outside.begin(async (tx) => {
+      await identity(tx, randomUUID());
+      expect(await tx`select key from public.permissions`).toHaveLength(0);
+    });
+  } finally {
+    await outside.end({ timeout: 1 });
+  }
+  await isolated(async (tx) => {
+    await identity(tx, randomUUID());
+    expect(
+      (await tx`select key from public.permissions`).length,
+    ).toBeGreaterThan(0);
+  });
+});

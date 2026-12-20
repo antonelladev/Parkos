@@ -167,7 +167,7 @@ export function Parking({
         );
       } catch {
         setError(
-          'Usa hasta dos decimales y respeta el orden fracción ≤ hora ≤ día.',
+          'Usa hasta dos decimales. El precio de un tramo no puede superar al de la hora, ni la hora al del día.',
         );
       }
     }
@@ -327,7 +327,7 @@ export function Parking({
                   required
                 />
                 <label>
-                  Minutos por fracción
+                  Cobrar por tramos de (minutos)
                   <select className={select} name="minutes" defaultValue="15">
                     {[1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60].map((n) => (
                       <option key={n}>{n}</option>
@@ -335,7 +335,7 @@ export function Parking({
                   </select>
                 </label>
                 <Field
-                  label="Por fracción"
+                  label="Precio de cada tramo"
                   name="fraction"
                   inputMode="decimal"
                   required

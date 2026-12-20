@@ -152,7 +152,7 @@ test('Registro, instalaciones, aislamiento, operador y salida', async ({
     await expect(page.getByText('A-2 · Auto · Libre')).toBeVisible();
     await audit();
     await nav.getByRole('link', { name: 'Tarifas' }).click();
-    await page.getByLabel('Por fracción', { exact: true }).fill('1,25');
+    await page.getByLabel('Precio de cada tramo', { exact: true }).fill('1,25');
     await page.getByLabel('Por hora').fill('4');
     await page.getByLabel('Por día').fill('25');
     await page.getByRole('button', { name: 'Guardar tarifa' }).click();

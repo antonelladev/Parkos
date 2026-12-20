@@ -81,4 +81,4 @@ Flujo: dispositivo → script Python → MQTT → API (`/v1/devices/...` firmado
 | L6    | Prototipo de sensor o cámara con Python y MQTT                                        | L5         |
 | Luego | Pagos integrados con comisión, Play Store                                             | L5         |
 
-Paquetes: `docs/codex/tasks/M-L1.md` y `docs/codex/tasks/M-L2.md`.
+Paquetes: `docs/codex/tasks/M-L1.md`, `docs/codex/tasks/M-L2.md` y `docs/codex/tasks/M-L3.md` (diseño en `docs/design/MOBILE_OWNER.md`).

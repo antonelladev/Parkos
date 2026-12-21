@@ -97,6 +97,11 @@ export async function createOnce(
   }
   await sql`select set_config('app.request_id',${req.id},true)`;
   const body = await effect();
-  await sql`update idempotency_keys set status_code=${req.method === 'DELETE' ? 204 : 201},response=${JSON.stringify(body)}::text::jsonb where user_id=${user} and key=${key}`;
-  return { status: req.method === 'DELETE' ? 204 : 201, body };
+  const status =
+    req.method === 'DELETE' &&
+    !req.routeOptions.url?.endsWith('/photos/:position')
+      ? 204
+      : 201;
+  await sql`update idempotency_keys set status_code=${status},response=${JSON.stringify(body)}::text::jsonb where user_id=${user} and key=${key}`;
+  return { status, body };
 }

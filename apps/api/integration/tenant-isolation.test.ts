@@ -9,6 +9,7 @@ const base = 'http://127.0.0.1:54321';
 const auth = base + '/auth/v1';
 function credentials() {
   const result = spawnSync('supabase', ['status', '-o', 'env'], {
+    env: { ...process.env, SUPABASE_TELEMETRY_DISABLED: '1' },
     cwd: new URL('../../../', import.meta.url),
     encoding: 'utf8',
   });
@@ -62,7 +63,7 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
     const app = createApp({
       DATABASE_URL: urls.api,
       SUPABASE_URL: base,
-      PORT: 3001,
+      PORT: 3013,
       NODE_ENV: 'test',
       SIMULATED_PROVIDER_SECRET: 'test-signing',
     });
@@ -154,6 +155,15 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         requests = market + '/bookings',
         managed = tenant + '/bookings';
       const cases = [
+        { method: 'GET', url: market + '/profile' },
+        { method: 'PUT', url: market + '/profile' },
+        { method: 'GET', url: offers + '/:listingId/photos/:position' },
+        { method: 'GET', url: tenant + '/listings' },
+        { method: 'GET', url: tenant + '/earnings' },
+        ...(['GET', 'PUT', 'DELETE'] as const).map((method) => ({
+          method,
+          url: parking + '/listings/:listingId/photos/:position',
+        })),
         { method: 'POST', url: requests + '/:id/check-out' },
         { method: 'POST', url: requests + '/:id/check-in' },
         { method: 'PUT', url: requests + '/:id/payments/:kind/proof' },
@@ -262,6 +272,7 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         const url = c.url
           .replace(':orgId', id)
           .replace(':kind', 'booking')
+          .replace(':position', '0')
           .replace(/:(facility|space|session|payment|listing)Id|:id/g, () =>
             crypto.randomUUID(),
           );
@@ -616,7 +627,7 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       await call(a.token, demo + '/spaces', 201, { ...batch, count: 1 });
       await call(a.token, demo + '/tariffs', 201, rate);
       const publish = async (
-        method: 'PATCH' | 'PUT',
+        method: 'PATCH' | 'PUT' | 'DELETE',
         url: string,
         payload: Record<string, unknown>,
         status = 201,
@@ -644,6 +655,22 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       });
       const item = demo + '/listings/' + offer.id;
       expect(offer.demo).toBe(true);
+      const photo = item + '/photos/0',
+        visible = offers + '/' + offer.id + '/photos/0',
+        pic = { mime: 'image/png', base64: 'iVBORw0KGgo=' };
+      await publish('PUT', photo, { ...pic, mime: 'image/jpeg' }, 400);
+      await publish('PUT', photo, pic);
+      await publish('PUT', photo, pic);
+      await call(b.token, visible, 404);
+      expect(await call(a.token, photo, 200)).toMatchObject(pic);
+      await call(member.token, photo, 403);
+      await call(b.token, photo.replace(id, other.id), 404);
+      const orgPath = root + '/' + id;
+      expect(await call(a.token, orgPath + '/listings', 200)).toMatchObject([
+        { photos: [0], spaces: 1, tariff: rate },
+      ]);
+      await call(member.token, orgPath + '/listings', 403);
+      await call(member.token, orgPath + '/earnings', 403);
       await publish('PATCH', item, { status: 'published' }, 409);
       const day = new Date(Date.now() + 3 * 86400000);
       day.setUTCHours(14, 0, 0, 0);
@@ -668,8 +695,12 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         ],
       });
       await publish('PATCH', item, { status: 'published' });
+      expect(await call(b.token, visible, 200)).toMatchObject(pic);
+      await publish('DELETE', photo, {});
+      await call(b.token, visible, 404);
       const result = await call(b.token, detail, 200);
       expect(result).toEqual({
+        photos: [],
         id: offer.id,
         title: 'Garaje',
         vehicleType: 'car',
@@ -685,6 +716,29 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         (await call(member.token, requests, 409, requestBody)).error.code,
       ).toBe('own_listing');
       const visitor = await signup();
+      const profile = market + '/profile',
+        phone = '+59170000000';
+      expect(await call(b.token, profile, 200)).toBeNull();
+      expect((await call(b.token, requests, 409, requestBody)).error.code).toBe(
+        'profile_required',
+      );
+      for (const u of [b, visitor]) {
+        const res = await app.inject({
+          method: 'PUT',
+          url: profile,
+          headers: {
+            authorization: 'Bearer ' + u.token,
+            'idempotency-key': crypto.randomUUID(),
+          },
+          payload: { displayName: 'Conductor prueba', phone },
+        });
+        expect(res.statusCode).toBe(201);
+        expect(await call(u.token, profile, 200)).toMatchObject({ phone });
+      }
+      expect(await call(a.token, profile, 200)).toBeNull();
+      const inbox = async (status: string) =>
+        (await call(a.token, orgPath + '/bookings?status=' + status, 200))
+          .items[0].driver;
       const bookingRace = await Promise.all(
         [b, visitor].map((user) =>
           app.inject({
@@ -701,6 +755,7 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       expect(bookingRace.map((r) => r.statusCode).sort()).toEqual([201, 409]);
       const [driver, stranger] =
         bookingRace[0]!.statusCode === 201 ? [b, visitor] : [visitor, b];
+      expect(await inbox('requested')).not.toHaveProperty('phone');
       const winner = bookingRace.find((r) => r.statusCode === 201)!.json();
       expect(winner).toMatchObject({
         demo: true,
@@ -745,6 +800,7 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         (await call(a.token, root + '/' + id + '/bookings', 200)).items[0]
           .status,
       ).toBe('expired');
+      expect(await inbox('expired')).not.toHaveProperty('phone');
       const next = await call(driver.token, requests, 201, requestBody);
       expect(
         (await call(a.token, root + '/' + id + '/bookings', 200)).items,
@@ -766,7 +822,9 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         }),
       );
       expect((await call(stranger.token, requests, 200)).items).toEqual([]);
+      expect(await inbox('confirmed')).toMatchObject({ phone });
       await call(driver.token, requests + '/' + next.id + '/cancel', 201, {});
+      expect(await inbox('cancelled')).not.toHaveProperty('phone');
       expect(
         JSON.stringify((await call(driver.token, requests, 200)).items),
       ).not.toContain(exact.address);
@@ -777,6 +835,13 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         201,
         {},
       );
+      expect(await inbox('rejected')).not.toHaveProperty('phone');
+      expect(JSON.stringify(await emitted())).not.toContain(phone);
+      expect(
+        JSON.stringify(
+          await sql`select data from audit_log where organization_id=${id}`,
+        ),
+      ).not.toContain(phone);
       expect(JSON.stringify(await emitted())).not.toContain(exact.address);
       expect(
         await sql`select actor_user_id,data from audit_log where entity_id=${winner.id} and action='booking.expired'`,
@@ -934,7 +999,25 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
       expect(
         await sql`select check_in_distance_m from bookings where id=${trip.id}`,
       ).toMatchObject([{ check_in_distance_m: 0 }]);
+      const income = async () =>
+        (
+          await call(
+            a.token,
+            orgPath +
+              '/earnings?from=' +
+              new Date(Date.now() - 4 * 86400000).toISOString() +
+              '&to=' +
+              new Date(Date.now() + 86400000).toISOString(),
+            200,
+          )
+        )[0];
+      expect((await income()).demo.pending.amountCents).toBe(
+        (
+          await sql`select sum(amount_cents)::text amount from booking_payments where status='pending' and organization_id=${id} and is_demo`
+        )[0]!.amount,
+      );
       await put(driver.token, own + '/payments/overtime/proof', 201);
+      expect((await income()).demo.submitted.amountCents).toBe('125');
       await call(
         a.token,
         owner.replace('/payments/booking', '/payments/overtime') + '/accept',
@@ -942,6 +1025,66 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         {},
       );
 
+      const realSite =
+        path +
+        '/' +
+        (
+          await call(a.token, path, 201, {
+            ...body,
+            name: 'Prueba de ingresos',
+          })
+        ).id;
+      await call(a.token, realSite + '/spaces', 201, batch);
+      await call(a.token, realSite + '/tariffs', 201, rate);
+      const real = await call(a.token, realSite + '/listings', 201, {
+        ...exact,
+        title: 'Prueba real',
+        vehicleType: 'car',
+      });
+      expect(real.demo).toBe(false);
+      const realPath = realSite + '/listings/' + real.id;
+      await publish('PUT', realPath + '/windows', {
+        windows: [
+          { weekday: day.getUTCDay(), startsAt: '00:00', endsAt: '24:00' },
+        ],
+      });
+      await publish('PATCH', realPath, { status: 'published' });
+      await sql`update auth.users set raw_app_meta_data=coalesce(raw_app_meta_data,'{}')||'{"parkos_demo":true}'::jsonb where id=${stranger.id}`;
+      for (const u of [driver, stranger]) {
+        const isDemo = u.id === stranger.id;
+        const paid = await call(u.token, requests, 201, {
+          ...interval,
+          listingId: real.id,
+        });
+        expect(paid.demo).toBe(isDemo);
+        const target = orgPath + '/bookings/' + paid.id;
+        await call(a.token, target + '/confirm', 201, {});
+        await put(
+          u.token,
+          requests + '/' + paid.id + '/payments/booking/proof',
+          201,
+        );
+        await call(a.token, target + '/payments/booking/accept', 201, {});
+      }
+      // Copia histórica aislada de la prueba para comprobar el agrupamiento por día.
+      await sql`insert into booking_payments(organization_id,booking_id,kind,status,amount_cents,currency,is_demo,proof,proof_mime,submitted_at,decided_at,decided_by)
+ select organization_id,${next.id},'overtime',status,amount_cents,currency,is_demo,proof,proof_mime,submitted_at-interval '2 days',decided_at-interval '2 days',decided_by from booking_payments where booking_id=${trip.id} and kind='overtime'`;
+      const independent =
+        await sql`select sum(amount_cents)::text amount from booking_payments where organization_id=${id} and status='accepted' and is_demo`;
+      expect(await income()).toMatchObject({
+        accepted: { amountCents: '450', count: 1 },
+        demo: { accepted: { amountCents: independent[0]!.amount, count: 4 } },
+      });
+      expect((await income()).demo.byDay).toHaveLength(2);
+      expect(
+        (await call(a.token, orgPath + '/bookings?status=confirmed', 200))
+          .items,
+      ).toContainEqual(
+        expect.objectContaining({
+          id: trip.id,
+          driver: expect.objectContaining({ completedVisits: 1 }),
+        }),
+      );
       const step = async (action: string) =>
         expect(
           await call(a.token, demo + '/simulation/step', 201, { action }),
@@ -1010,6 +1153,8 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
           for (const {
             id,
           } of await tx`select id from organizations where slug in ${tx(slugs)} and id in (select organization_id from audit_log where action='organization.created' and actor_user_id in ${tx(users)})`) {
+            await tx`select set_config('request.jwt.claims',${JSON.stringify({ sub: users[0] })},true)`;
+            await tx`delete from listing_photos where organization_id=${id}`;
             await tx`delete from outbox_events where organization_id=${id}`;
             await tx`delete from audit_log where organization_id=${id}`;
             await tx`delete from provider_events where organization_id=${id}`;

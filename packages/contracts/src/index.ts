@@ -271,8 +271,10 @@ const listingFields = {
   lng: z.number().min(-180).max(180),
   status: z.enum(['draft', 'published', 'paused']),
 };
+export const listingKind = z.enum(['private', 'commercial']);
 export const newListing = z.strictObject({
   ...listingFields,
+  kind: listingKind.default('private'),
   description: listingFields.description.default(''),
   status: listingFields.status.default('draft'),
 });
@@ -351,6 +353,14 @@ export const marketListing = z.strictObject({
   title: listingFields.title,
   vehicleType,
   distanceKm: z.number(),
+  kind: listingKind,
+  // Plazas libres en este momento. Solo en parqueos comerciales.
+  live: z
+    .strictObject({
+      free: z.int().nonnegative(),
+      total: z.int().nonnegative(),
+    })
+    .nullable(),
   approximateLocation: z.strictObject(locationFields),
   quote,
   demo: z.boolean(),

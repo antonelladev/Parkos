@@ -14,6 +14,11 @@ const groups: { title: string; items: Item[] }[] = [
       },
       { label: 'Plazas', slug: 'plazas', hint: 'Lugares (opcional)' },
       { label: 'Tarifas', slug: 'tarifas', hint: 'Cuánto se cobra' },
+      {
+        label: 'Publicar',
+        slug: 'publicar',
+        hint: 'Aparecer en la app (opcional)',
+      },
     ],
   },
   {
@@ -31,10 +36,12 @@ function Links({
   orgId,
   cash,
   panel,
+  publish,
 }: {
   orgId: string;
   cash: boolean;
   panel: boolean;
+  publish: boolean;
 }) {
   const path = usePathname();
   const facility = useSearchParams().get('facility');
@@ -46,6 +53,7 @@ function Links({
       </p>
       {group.items
         .filter((item) => panel || item.slug !== 'panel')
+        .filter((item) => publish || item.slug !== 'publicar')
         .filter((item) => cash || item.slug !== 'caja')
         .map((item) => {
           const href = '/app/' + orgId + '/' + item.slug;
@@ -83,7 +91,12 @@ function Links({
   ));
 }
 
-export function Nav(props: { orgId: string; cash: boolean; panel: boolean }) {
+export function Nav(props: {
+  orgId: string;
+  cash: boolean;
+  panel: boolean;
+  publish: boolean;
+}) {
   return (
     <Suspense>
       <Links {...props} />

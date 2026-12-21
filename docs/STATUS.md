@@ -1,10 +1,10 @@
 # STATUS — Parkos
 
-_Última actualización: 2026-12-20 · por Codex_
+_Última actualización: 2026-12-20 · por Claude_
 
 ## Fase actual
 
-**M-L3 (app del dueño) en revisión en el PR #21.** Siete comandos verdes en la Mac y migración aplicada sin pérdida de filas. Falta el recorrido en un teléfono. Ver `docs/HANDOFF.md`.
+**M-L4 (parqueos comerciales en la búsqueda) en revisión.** Falta verlo en un teléfono. Ver `docs/HANDOFF.md`. M-L3 (app del dueño) fusionado en el PR #21.
 
 ### Verificación única del 20 de diciembre de 2026
 

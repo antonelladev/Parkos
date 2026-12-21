@@ -50,6 +50,7 @@ export default async function Layout({
             <nav className="grid gap-2">
               <Nav
                 panel={['owner', 'admin', 'auditor'].includes(current.role)}
+                publish={['owner', 'admin'].includes(current.role)}
                 orgId={current.id}
                 cash={['owner', 'admin', 'cashier', 'operator'].includes(
                   current.role,

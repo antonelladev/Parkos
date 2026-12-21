@@ -704,6 +704,8 @@ test('Auth real, membresía y permisos de instalaciones', async () => {
         id: offer.id,
         title: 'Garaje',
         vehicleType: 'car',
+        kind: 'private',
+        live: null,
         demo: true,
         distanceKm: expect.any(Number),
         approximateLocation: { lat: -16.512, lng: -68.123 },

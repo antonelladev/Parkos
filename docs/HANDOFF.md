@@ -1,3 +1,18 @@
+# HANDOFF — M-L4 · claude/M-L4-commercial-lots
+
+Los estacionamientos que ya se operan en la web pueden aparecer en la búsqueda del conductor con sus plazas libres del momento.
+
+- Web: sección «Publicar» (propietario y administrador). Nombre, dirección, ubicación, vehículos, horario y QR de cobro. Repetir un envío fallido retoma sin duplicar. Desmarcar un vehículo pausa su publicación.
+- App: «parqueo comercial · 7 de 12 libres ahora» en lista y detalle, y «7 libres» en el pin. Se actualiza cada 30 s con la pantalla a la vista. Si falla la actualización, el conteo se oculta.
+- Migración `20261227000000_commercial.sql`, aditiva. Aplicada en la Mac con `supabase migration up`, sin cambio en el número de filas. Respaldo previo en `parkos-backups/2026-12-20-antes-M-L4/`, fuera del repo.
+- Las solicitudes y comprobantes se deciden en la app, modo «Soy dueño». La web no tiene bandeja.
+- La ubicación exacta sigue oculta hasta confirmar, también en los comerciales.
+- Datos de prueba: `pnpm exec node scripts/market-demo.mjs --near lat,lng --commercial` crea «DEMO Parqueo Central» con 12 plazas y 5 entradas simuladas.
+
+Verificación en la Mac (Node 24.18, el proyecto declara 26.x): formato, lint 9/9, tipos 12/12, unitarias 81, integración de db 9, worker 4 y api 1, bundle de Android y expo-doctor 20/20. Página «Publicar» recorrida en Chrome con API y web de producción locales: publicar, recargar, entrada de un vehículo (de 8 a 7 libres), pausar y volver a publicar; axe sin violaciones. Sin probar en un teléfono. E2E de Playwright no ejecutado en la Mac: lo corre CI.
+
+---
+
 # HANDOFF — M-L3 · codex/M-L3-owner-app
 
 Prueba en Android (Expo Go, 2026-12-20): la propietaria publicó un espacio real desde el modo dueño (ubicación, 1 foto, horarios, precio y QR) y vio en Solicitudes la solicitud del conductor DEMO con nombre y placa; dijo que se ve bien. Sin probar en teléfono: decisión de comprobantes, Ganancias con datos y TalkBack. Nota: `market-demo.mjs --request` pide 2 h desde la próxima media hora y falla con `booking_unavailable` fuera del horario publicado.

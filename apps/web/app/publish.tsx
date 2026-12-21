@@ -225,14 +225,14 @@ export function Publish({
             <p className={hint}>
               Desmarca un tipo para dejar de mostrarlo. Prepara lo que falte en{' '}
               <a
-                className="link"
+                className="font-semibold underline"
                 href={base + 'plazas?facility=' + facility.id}
               >
                 Plazas
               </a>{' '}
               y{' '}
               <a
-                className="link"
+                className="font-semibold underline"
                 href={base + 'tarifas?facility=' + facility.id}
               >
                 Tarifas
@@ -311,6 +311,7 @@ export function Publish({
             }
             name="qr"
             type="file"
+            className="py-2.5"
             accept="image/png,image/jpeg"
             required={!first?.hasPaymentQr}
             help="El conductor te paga directo con este QR. Parkos no recibe el dinero. PNG o JPG de hasta 1 MB."

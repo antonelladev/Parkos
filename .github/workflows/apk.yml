@@ -47,6 +47,8 @@ jobs:
           npm install --global corepack@0.37.0
           corepack enable
       - run: pnpm install --frozen-lockfile
+      # La app importa los paquetes del repo ya compilados.
+      - run: pnpm --filter '@parkos/mobile^...' build
       - name: Generar el proyecto Android
         run: pnpm exec expo prebuild --platform android --no-install
         working-directory: apps/mobile
@@ -55,7 +57,7 @@ jobs:
         run: |
           set -o pipefail
           ./gradlew assembleRelease --no-daemon --console=plain -PreactNativeArchitectures=arm64-v8a,armeabi-v7a 2>&1 | tee build.log && exit 0
-          grep -nE 'What went wrong|^> |error:|^e: |FAILED|Error:|Caused by' build.log | tail -40 | cut -c1-400 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g;s/^/::error::/'
+          grep -nE 'What went wrong|^> [^T]|error:|^e: |FAILED|Error:|Caused by' build.log | tail -40 | cut -c1-400 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g;s/^/::error::/'
           exit 1
         working-directory: apps/mobile/android
         env:

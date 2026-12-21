@@ -4,7 +4,7 @@ _Última actualización: 2026-12-20 · por Claude_
 
 ## Fase actual
 
-**Web publicada en AWS (`claude/mapa-en-vivo`, en revisión).** M-L5 fusionado en el PR #23. Portada con vista aérea interactiva (datos simulados y rotulados); la app distingue parqueos y particulares. Falta: pasos de la propietaria en `docs/DEPLOY.md` (sin ellos no hay ingreso ni reservas), y probar la APK en un teléfono. Ver `docs/HANDOFF.md`.
+**Web publicada en AWS (`claude/mapa-en-vivo`, en revisión).** M-L5 fusionado en el PR #23. Portada con vista aérea interactiva (datos simulados y rotulados); la app distingue parqueos y particulares. Falta: apagar «Confirm email» en Supabase, y probar la APK en un teléfono. Ver `docs/HANDOFF.md`.
 
 ### Verificación única del 20 de diciembre de 2026
 

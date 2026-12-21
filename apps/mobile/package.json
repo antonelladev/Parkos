@@ -11,8 +11,9 @@
     "@expo-google-fonts/inter": "0.4.3",
     "@expo-google-fonts/jetbrains-mono": "0.4.1",
     "@expo-google-fonts/space-grotesk": "0.4.1",
-    "@parkos/domain": "workspace:*",
+    "@maplibre/maplibre-react-native": "11.5.2",
     "@parkos/contracts": "workspace:*",
+    "@parkos/domain": "workspace:*",
     "@supabase/supabase-js": "2.105.3",
     "@types/react": "19.3.4",
     "expo": "58.1.4",
@@ -27,7 +28,6 @@
     "expo-status-bar": "58.0.6",
     "react": "19.3.0",
     "react-native": "0.88.2",
-    "react-native-maps": "1.29.11",
     "react-native-safe-area-context": "5.11.1",
     "react-native-screens": "4.31.0",
     "zod": "4.3.6"

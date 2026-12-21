@@ -7,7 +7,7 @@ import {
   Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import MapView, { Marker, Circle } from 'react-native-maps';
+import { Marker, type CameraRef } from '@maplibre/maplibre-react-native';
 import { router } from 'expo-router';
 import { Button, Problem, Skeleton, T, row, useColors } from '../../src/ui';
 import {
@@ -20,6 +20,7 @@ import {
   type Place,
 } from '../../src/search';
 import { money } from '../../src/lib/client';
+import { ParkMap } from '../../src/ParkMap';
 import { locate } from '../../src/location';
 import { theme } from '../../src/theme';
 const [latitude, longitude] = (
@@ -29,7 +30,7 @@ const [latitude, longitude] = (
   .map(Number);
 export default function Search() {
   const t = useColors(),
-    map = useRef<MapView>(null),
+    map = useRef<CameraRef>(null),
     [q, set] = useState(defaults),
     [filters, show] = useState(false);
   const [point, center] = useState({ latitude, longitude }),
@@ -58,11 +59,14 @@ export default function Search() {
     void position();
   }, []);
   const delta = Number(q.radiusKm) * 0.03;
-  const region = { ...point, latitudeDelta: delta, longitudeDelta: delta };
   function select(r: Place) {
     pick(r.id);
     resize(0.36);
-    map.current?.setCamera({ center: coords(r) });
+    const c = coords(r);
+    map.current?.easeTo({
+      center: [c.longitude, c.latitude],
+      duration: 300,
+    });
   }
   const count = rows?.length ?? 0;
   return (
@@ -72,28 +76,20 @@ export default function Search() {
       style={{ flex: 1, backgroundColor: t.bg }}
     >
       <View style={{ flex: 1 }}>
-        <MapView
-          ref={map}
+        <ParkMap
+          camera={map}
           style={{ flex: 1 }}
-          key={JSON.stringify(region)}
-          initialRegion={region}
-          userInterfaceStyle={t === theme.dark ? 'dark' : 'light'}
-          showsUserLocation={!fallback}
-          showsMyLocationButton={false}
-          toolbarEnabled={false}
+          key={[point.latitude, point.longitude, delta].join()}
+          center={point}
+          delta={delta}
+          zone={selected && coords(selected)}
+          user={!fallback}
         >
-          {selected && (
-            <Circle
-              center={coords(selected)}
-              radius={180}
-              strokeColor={t.primary}
-              fillColor={t.primary + '22'}
-            />
-          )}
           {rows?.map((r) => (
             <Marker
               key={r.id}
-              coordinate={coords(r)}
+              id={r.id}
+              lngLat={[coords(r).longitude, coords(r).latitude]}
               accessibilityRole="button"
               accessibilityLabel={
                 r.title + ' ' + money(r.quote.amountCents) + ' ' + info(r)
@@ -126,7 +122,7 @@ export default function Search() {
               </View>
             </Marker>
           ))}
-        </MapView>
+        </ParkMap>
         <View
           style={{ position: 'absolute', top: 12, left: 12, right: 12, gap: 8 }}
         >

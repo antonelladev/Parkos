@@ -5,8 +5,13 @@
     "version": "1.0.0",
     "scheme": "parkos",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
     "android": {
       "package": "dev.antonella.parkos",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-front.png",
+        "backgroundColor": "#2563EB"
+      },
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
@@ -31,7 +36,8 @@
           "microphonePermission": false
         }
       ],
-      "expo-font"
+      "expo-font",
+      "@maplibre/maplibre-react-native"
     ]
   }
 }

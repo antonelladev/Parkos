@@ -1,0 +1,63 @@
+name: APK de prueba
+
+# Compila la app Android gratis en GitHub y la deja en la publicación «apk».
+# Firmada con la clave de pruebas de la plantilla: sirve para instalar a mano, no para Google Play.
+on:
+  workflow_dispatch:
+  # En un PR solo se comprueba que compile; se publica al fusionar.
+  pull_request:
+    paths:
+      - apps/mobile/**
+      - .github/workflows/apk.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/mobile/**
+      - packages/**
+      - pnpm-lock.yaml
+      - .github/workflows/apk.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # Solo valores públicos. La dirección se puede cambiar con la variable PARKOS_PUBLIC_URL del repo.
+      EXPO_PUBLIC_API_URL: ${{ vars.PARKOS_PUBLIC_URL || 'https://parkos-demo.onrender.com' }}
+      EXPO_PUBLIC_SUPABASE_URL: https://dnpcyabskvdjftzrrudm.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_1uT7m2uiZHGMSGESNIhaDw_2nKWU1JF
+      EXPO_PUBLIC_DEFAULT_CENTER: '-17.7833,-63.1821'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: |
+          npm install --global corepack@0.37.0
+          corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Generar el proyecto Android
+        run: pnpm exec expo prebuild --platform android --no-install
+        working-directory: apps/mobile
+      - name: Compilar
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        working-directory: apps/mobile/android
+        env:
+          NODE_ENV: production
+      - name: Publicar la APK
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk parkos.apk
+          gh release view apk >/dev/null 2>&1 || gh release create apk --prerelease --title 'Parkos para Android (prueba)' --notes 'Versión de prueba. Descarga parkos.apk en el teléfono y ábrelo para instalarlo.'
+          gh release upload apk parkos.apk --clobber

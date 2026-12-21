@@ -4,7 +4,7 @@ _Última actualización: 2026-12-20 · por Claude_
 
 ## Fase actual
 
-**M-L4 (parqueos comerciales en la búsqueda) en revisión.** Falta verlo en un teléfono. Ver `docs/HANDOFF.md`. M-L3 (app del dueño) fusionado en el PR #21.
+**M-L5 (web publicada y APK) en revisión.** M-L4 fusionado en el PR #22. Falta: pasos de la propietaria en `docs/DEPLOY.md`, y probar la APK en un teléfono. Ver `docs/HANDOFF.md`.
 
 ### Verificación única del 20 de diciembre de 2026
 

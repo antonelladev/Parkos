@@ -5,7 +5,7 @@ import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 import type { z } from 'zod';
-import { apiUrl } from './config';
+import { callApi } from './backend';
 const token = cache(async () => {
   const access = (await headers()).get('x-parkos-access');
   if (!access) redirect('/login');
@@ -26,10 +26,9 @@ export async function apiFetch<T>(
   method: 'POST' | 'PATCH' | 'PUT' | 'DELETE' = 'POST',
 ) {
   const access = await token();
-  const base = apiUrl();
   let response, payload: unknown;
   try {
-    response = await fetch(new URL('/v1/' + path, base), {
+    response = await callApi('/v1/' + path, {
       method: body ? method : 'GET',
       headers: {
         ...(key ? { 'Idempotency-Key': key } : {}),
@@ -37,9 +36,6 @@ export async function apiFetch<T>(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),
-      cache: 'no-store',
-      redirect: 'error',
-      signal: AbortSignal.timeout(8000),
     });
     payload = await response.json().catch(() => null);
   } catch {

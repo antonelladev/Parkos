@@ -16,12 +16,19 @@ function tls(url: string) {
     ? false
     : ('require' as const);
 }
-export function userDatabase(url: string, max = 10) {
+export function userDatabase(
+  url: string,
+  max = new URL(url).port === '6543' ? 3 : 10,
+) {
   const client = postgres(url, {
     max,
     connect_timeout: 5,
     onnotice: () => {},
     ssl: tls(url),
+    // El pooler de Supabase en modo transacción (6543) no admite sentencias preparadas.
+    ...(new URL(url).port === '6543'
+      ? { prepare: false, idle_timeout: 20 }
+      : {}),
   });
   function withUser<T>(
     claims: { sub: string; role: 'authenticated' },

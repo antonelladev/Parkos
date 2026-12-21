@@ -12,11 +12,13 @@ export const coords = (r: Place) => ({
   latitude: r.approximateLocation.lat,
   longitude: r.approximateLocation.lng,
 });
+export const kinds = { commercial: 'Parqueo', private: 'Particular' };
 export const info = (r: Place) =>
+  kinds[r.kind] +
+  ' · ' +
   Math.round(r.distanceKm * 1000) +
   ' m · ' +
   vehicles[r.vehicleType] +
-  (r.kind === 'commercial' ? ' · parqueo comercial' : '') +
   (r.live ? ' · ' + liveText(r.live) : '') +
   (r.demo ? ' · DEMO' : '');
 export function defaults() {
@@ -26,6 +28,7 @@ export function defaults() {
     max: '',
     radiusKm: '2',
     vehicleType: 'car',
+    kind: 'all',
   };
 }
 export type Filters = ReturnType<typeof defaults>;
@@ -50,7 +53,7 @@ function duration(m: string) {
 export function useResults(filters: Filters, center: Center) {
   const { start, minutes, radiusKm, vehicleType } = filters;
   const q = useMemo(
-    () => ({ start, minutes, radiusKm, vehicleType, max: '' }),
+    () => ({ start, minutes, radiusKm, vehicleType, max: '', kind: 'all' }),
     [start, minutes, radiusKm, vehicleType],
   );
   const { token } = useSession(),
@@ -115,8 +118,10 @@ export function useResults(filters: Filters, center: Center) {
     ...(data?.q === q && data.center === center && version === data.version
       ? {
           ...data,
-          rows: data.rows?.filter((r) =>
-            affordable(r.quote.amountCents, filters.max),
+          rows: data.rows?.filter(
+            (r) =>
+              (filters.kind === 'all' || r.kind === filters.kind) &&
+              affordable(r.quote.amountCents, filters.max),
           ),
         }
       : {}),
@@ -255,6 +260,12 @@ export function FiltersSheet({
           'vehicleType',
           Object.keys(vehicles),
           (v) => vehicles[v as keyof typeof vehicles],
+        )}
+      </View>
+      <T>Tipo de lugar</T>
+      <View style={row}>
+        {options('kind', ['all', 'commercial', 'private'], (v) =>
+          v === 'all' ? 'Todos' : kinds[v as keyof typeof kinds],
         )}
       </View>
       <T>Radio</T>

@@ -17,7 +17,9 @@ export function authConfig() {
     );
   return config.data;
 }
+/** Sin PARKOS_API_URL, el API corre dentro de la web (ver lib/backend.ts). */
 export function apiUrl() {
+  if (!process.env.PARKOS_API_URL) return null;
   const url = z
     .url({ protocol: /^https?$/ })
     .safeParse(process.env.PARKOS_API_URL);

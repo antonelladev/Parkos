@@ -98,15 +98,47 @@ export default function Search() {
             >
               <View
                 style={{
+                  // Un parqueo se distingue por la «P», el marco azul y la forma cuadrada.
+                  ...(r.kind === 'commercial'
+                    ? {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 8,
+                        borderRadius: 10,
+                        borderWidth: 2,
+                        borderColor: t.primary,
+                      }
+                    : {
+                        justifyContent: 'center',
+                        borderRadius: 24,
+                        borderWidth: 1,
+                        borderColor: t.border,
+                      }),
                   padding: 8,
                   minHeight: 44,
-                  justifyContent: 'center',
-                  borderRadius: 24,
                   backgroundColor: id === r.id ? t.primary : t.surface,
-                  borderWidth: 1,
-                  borderColor: t.border,
                 }}
               >
+                {r.kind === 'commercial' && (
+                  <View
+                    style={{
+                      width: 28,
+                      height: 28,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: 6,
+                      backgroundColor:
+                        id === r.id ? theme.fixed.paper : t.primary,
+                    }}
+                  >
+                    <T
+                      size={20}
+                      color={id === r.id ? t.primary : theme.fixed.paper}
+                    >
+                      P
+                    </T>
+                  </View>
+                )}
                 <T size={20} color={id === r.id ? theme.fixed.paper : t.text}>
                   {money(r.quote.amountCents).replace(',00', '')}
                   {r.demo ? ' · DEMO' : ''}

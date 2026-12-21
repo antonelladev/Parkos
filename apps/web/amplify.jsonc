@@ -1,0 +1,13 @@
+{
+  "name": "parkos",
+  "deploy": {
+    "install": "npm install --global pnpm@12.30.1 && pnpm install --frozen-lockfile",
+    // Primero los paquetes del repo (contratos, base, API), después Next.
+    "build": "pnpm --filter '@parkos/web^...' build && pnpm dlx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify",
+  },
+  "env": {
+    "preview": {},
+    "production": {},
+  },
+}

@@ -10,7 +10,8 @@ on:
       - apps/mobile/**
       - .github/workflows/apk.yml
   push:
-    branches: [main]
+    # En ramas claude/** solo comprueba que compile.
+    branches: [main, 'claude/**']
     paths:
       - apps/mobile/**
       - packages/**
@@ -30,7 +31,7 @@ jobs:
     timeout-minutes: 60
     env:
       # Solo valores públicos. La dirección se puede cambiar con la variable PARKOS_PUBLIC_URL del repo.
-      EXPO_PUBLIC_API_URL: ${{ vars.PARKOS_PUBLIC_URL || 'https://parkos-demo.onrender.com' }}
+      EXPO_PUBLIC_API_URL: ${{ vars.PARKOS_PUBLIC_URL || 'https://parkos.antonella.cloud' }}
       EXPO_PUBLIC_SUPABASE_URL: https://dnpcyabskvdjftzrrudm.supabase.co
       EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_1uT7m2uiZHGMSGESNIhaDw_2nKWU1JF
       EXPO_PUBLIC_DEFAULT_CENTER: '-17.7833,-63.1821'
@@ -49,12 +50,17 @@ jobs:
         run: pnpm exec expo prebuild --platform android --no-install
         working-directory: apps/mobile
       - name: Compilar
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        # Si falla, el motivo queda visible en el resumen público del workflow.
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon --console=plain -PreactNativeArchitectures=arm64-v8a,armeabi-v7a 2>&1 | tee build.log && exit 0
+          grep -nE 'What went wrong|^> |error:|^e: |FAILED|Error:|Caused by' build.log | tail -40 | cut -c1-400 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g;s/^/::error::/'
+          exit 1
         working-directory: apps/mobile/android
         env:
           NODE_ENV: production
       - name: Publicar la APK
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

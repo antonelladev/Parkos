@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Lot } from './lot';
 
 export const metadata: Metadata = {
   title: { absolute: 'Parkos · Encuentra y administra estacionamientos' },
@@ -7,16 +8,6 @@ export const metadata: Metadata = {
 };
 const apk =
   'https://github.com/antonelladev/parkos/releases/download/apk/parkos.apk';
-const states = {
-  l: 'Libre',
-  o: 'Ocupada',
-  r: 'Reservada',
-  u: 'Sin datos',
-} as const;
-const rows = [
-  ['A', 'oolooruo'],
-  ['B', 'llloollo'],
-] as const;
 const uses = [
   [
     'Conductores',
@@ -73,35 +64,8 @@ export default function Home() {
               </a>
             </div>
           </div>
-          <figure>
-            <figcaption>
-              Así se ve tu parqueo <small>Ejemplo</small>
-            </figcaption>
-            <div
-              className="plan"
-              role="img"
-              aria-label="Plano de ejemplo con 16 plazas: 7 libres, 7 ocupadas, 1 reservada y 1 sin datos"
-            >
-              {rows.map(([row, spots]) => (
-                <div key={row}>
-                  {[...spots].map((s, i) => (
-                    <span key={i} className={'spot ' + s}>
-                      <b>{row + (i + 1)}</b>
-                    </span>
-                  ))}
-                </div>
-              ))}
-            </div>
-            <ul>
-              {Object.entries(states).map(([key, label]) => (
-                <li key={key}>
-                  <i className={'spot ' + key} />
-                  {label}
-                </li>
-              ))}
-            </ul>
-          </figure>
         </section>
+        <Lot />
         <section className="uses">
           <h2>Para quien busca y para quien ofrece</h2>
           <div>

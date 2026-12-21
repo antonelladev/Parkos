@@ -32,6 +32,7 @@ export default function Place() {
       max: p.max,
       radiusKm: p.radiusKm,
       vehicleType: p.vehicleType,
+      kind: 'all',
     }),
     [center] = useState({ latitude: +p.latitude, longitude: +p.longitude }),
     [key, reset] = useState(attempt),

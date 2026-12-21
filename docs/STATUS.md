@@ -42,7 +42,7 @@ Prueba manual local con Auth y API en 3013, sin teléfono. Se dejaron tres publi
 - D1 Nombre: **Parkos** (riesgo de marca con parkos.com aceptado; revisar SENAPI y dominio antes del lanzamiento comercial).
 - D2 Stack: **TypeScript de punta a punta** (ADR-0002, Aceptada).
 - D3 Alcance del MVP: **"Essential vivo"** — operación diaria + mapa en vivo, editor v1 y simulador (DISCOVERY §6).
-- D5 Repo: `antonelladev/parkos` (privado).
+- D5 Repo: `antonelladev/parkos` (público desde el 2026-12-20, necesario para descargar la APK).
 - D9 Marketplace de parqueos con app Android: **aprobado** (2026-12-20). Mismo monolito, app Expo (React Native), sin custodia de fondos en el MVP (ADR-0005, `docs/discovery/MARKETPLACE.md`).
 - pnpm se usa solo dentro del proyecto vía Corepack (sin instalación global en la Mac).
 - Docker Desktop y descarga de imágenes de Supabase en la Mac: aprobado (2026-12-19). ~5 GB de imágenes.

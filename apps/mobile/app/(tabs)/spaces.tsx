@@ -36,7 +36,7 @@ import {
   type Listing,
 } from '../../src/lib/owner';
 import { vehicles } from '../../src/search';
-import { locate } from '../../src/location';
+import { home, locate } from '../../src/location';
 
 const sections = [
   'Ubicación',
@@ -63,8 +63,8 @@ function draft(l?: Listing) {
     title: l?.title ?? '',
     address: l?.address ?? '',
     description: l?.description ?? '',
-    lat: l?.lat ?? -16.5,
-    lng: l?.lng ?? -68.15,
+    lat: l?.lat ?? home.latitude,
+    lng: l?.lng ?? home.longitude,
     photos: (l?.photos ?? []).map((v) => String(v)),
     qr: '',
     vehicleType: l?.vehicleType ?? 'car',
@@ -125,6 +125,9 @@ function Inventory({ storage }: { storage: string }) {
     if (!org) return;
     const data = await store.getItemAsync(storage);
     const pending = data ? JSON.parse(data) : undefined;
+    // Sin dirección, el punto guardado es solo donde quedó el mapa.
+    if (pending && !pending.id && !pending.address)
+      Object.assign(pending, { lat: home.latitude, lng: home.longitude });
     remember(pending);
     if (pending?.begin) {
       delete pending.begin;
@@ -564,6 +567,21 @@ function Wizard({
               </T>
             </View>
           </View>
+          <Button
+            label="Usar mi ubicación"
+            disabled={task.busy}
+            on={() =>
+              task.run(async () => {
+                const p = await locate();
+                if (!p)
+                  throw Error(
+                    'Permite la ubicación de Parkos en los ajustes del teléfono.',
+                  );
+                map.current?.jumpTo({ center: [p.longitude, p.latitude] });
+                change({ lat: p.latitude, lng: p.longitude });
+              })
+            }
+          />
           <Field
             label="Dirección"
             value={d.address}

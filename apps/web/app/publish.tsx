@@ -82,7 +82,7 @@ export function Publish({
         const place = parseLocation(text('location'));
         if (!place)
           throw Error(
-            'Escribe la ubicación como la copia Google Maps, por ejemplo -16.5103, -68.1299.',
+            'Escribe la ubicación como la copia Google Maps, por ejemplo -17.7833, -63.1821.',
           );
         const chosen = data.getAll('vehicle') as Vehicle[];
         if (!chosen.length && !visible)
@@ -181,7 +181,7 @@ export function Publish({
             label="Ubicación"
             name="location"
             defaultValue={first && first.lat + ', ' + first.lng}
-            placeholder="-16.5103, -68.1299"
+            placeholder="-17.7833, -63.1821"
             help="En Google Maps, haz clic derecho sobre la entrada y copia los dos números."
             required
           />

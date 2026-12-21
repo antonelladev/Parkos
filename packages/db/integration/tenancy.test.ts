@@ -369,3 +369,62 @@ it('aísla perfiles y fotos y restringe fotos públicas al estado publicado', ()
       '23503',
     );
   }));
+
+it('muestra plazas libres solo de parqueos comerciales publicados', () =>
+  isolated(async (tx) => {
+    const a = await tenant(tx);
+    const [site] =
+      await tx`select id from facilities where organization_id=${a.org}`;
+    const f = site!.id as string;
+    const spaces =
+      await tx`insert into spaces(organization_id,facility_id,label,vehicle_type,pos_x,pos_y)
+ select ${a.org},${f},'A-'||n,'car',n,0 from generate_series(0,2)n returning id`;
+    const [rate] =
+      await tx`insert into tariff_versions(organization_id,facility_id,vehicle_type,version,free_minutes,fraction_minutes,fraction_cents,hour_cents,day_cents,currency)
+ values(${a.org},${f},'car',1,0,15,125,450,1500,'BOB') returning id`;
+    const [listing] =
+      await tx`insert into listings(organization_id,facility_id,kind,vehicle_type,title,address,lat,lng,is_demo)
+ values(${a.org},${f},'commercial','car','Comercial','Dirección',0,0,false) returning id`;
+    const id = listing!.id as string;
+    await tx`insert into listing_windows(organization_id,listing_id,weekday,starts_at,ends_at)
+ select ${a.org},${id},n,'00:00','24:00' from generate_series(0,6)n`;
+    const live = async () =>
+      (await tx`select kind,free,total from app.market_live(${id})`)[0];
+    const offered = async () =>
+      (
+        await tx`select id from app.market_options(${id},now()+interval '1 day',now()+interval '25 hours',0,0,null,'car')`
+      ).length;
+    const enter = (plate: string, space: string | null) =>
+      tx`insert into parking_sessions(organization_id,facility_id,plate,vehicle_type,space_id,tariff_version_id)
+ values(${a.org},${f},${plate},'car',${space},${rate!.id})`;
+    expect(await live()).toBeUndefined();
+    await tx`update listings set status='published' where id=${id}`;
+    expect(await live()).toEqual({ kind: 'commercial', free: 3, total: 3 });
+    await enter('AAA111', spaces[0]!.id);
+    await enter('BBB222', null);
+    expect(await live()).toEqual({ kind: 'commercial', free: 1, total: 3 });
+    // Otro usuario ve el conteo, pero no las sesiones ni las plazas.
+    await user(tx);
+    expect(await live()).toEqual({ kind: 'commercial', free: 1, total: 3 });
+    expect(await offered()).toBe(1);
+    expect(
+      await tx`select id from parking_sessions where organization_id=${a.org}`,
+    ).toHaveLength(0);
+    await identity(tx, a.actor);
+    await enter('CCC333', null);
+    expect(await live()).toEqual({ kind: 'commercial', free: 0, total: 3 });
+    expect(await offered()).toBe(0);
+    await rejected(
+      tx,
+      (s) => s`update listings set kind='private' where id=${id}`,
+      '42501',
+    );
+    const [home] =
+      await tx`insert into facilities(organization_id,name,timezone,currency) values(${a.org},'Casa','America/La_Paz','BOB') returning id`;
+    const [garage] =
+      await tx`insert into listings(organization_id,facility_id,vehicle_type,title,address,lat,lng,status,is_demo)
+ values(${a.org},${home!.id},'car','Garaje','Dirección',0,0,'published',false) returning id`;
+    expect((await tx`select * from app.market_live(${garage!.id})`)[0]).toEqual(
+      { kind: 'private', free: null, total: null },
+    );
+  }));

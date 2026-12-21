@@ -115,6 +115,14 @@ export default function Search() {
                   {money(r.quote.amountCents).replace(',00', '')}
                   {r.demo ? ' · DEMO' : ''}
                 </T>
+                {r.live && (
+                  <T
+                    size={12}
+                    color={id === r.id ? theme.fixed.paper : t['text-muted']}
+                  >
+                    {r.live.free === 1 ? '1 libre' : r.live.free + ' libres'}
+                  </T>
+                )}
               </View>
             </Marker>
           ))}

@@ -23,7 +23,7 @@ export async function apiFetch<T>(
   schema: z.ZodType<T>,
   body?: object,
   key?: string,
-  method: 'POST' | 'PATCH' | 'DELETE' = 'POST',
+  method: 'POST' | 'PATCH' | 'PUT' | 'DELETE' = 'POST',
 ) {
   const access = await token();
   const base = apiUrl();

@@ -1,8 +1,10 @@
-import { useEffect, useState, useMemo } from 'react';
-import { View } from 'react-native';
+import { useCallback, useState, useMemo } from 'react';
+import { AppState, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { marketListing } from '@parkos/contracts';
 import type { z } from 'zod';
 import { localTime, period, request, affordable } from './lib/client';
+import { liveText } from './lib/live';
 import { Button, Field, row, T, useColors, useSession, Sheet } from './ui';
 export type Place = z.infer<typeof marketListing>;
 export const vehicles = { car: 'auto', motorcycle: 'moto', truck: 'camioneta' };
@@ -14,6 +16,8 @@ export const info = (r: Place) =>
   Math.round(r.distanceKm * 1000) +
   ' m · ' +
   vehicles[r.vehicleType] +
+  (r.kind === 'commercial' ? ' · parqueo comercial' : '') +
+  (r.live ? ' · ' + liveText(r.live) : '') +
   (r.demo ? ' · DEMO' : '');
 export function defaults() {
   return {
@@ -58,38 +62,55 @@ export function useResults(filters: Filters, center: Center) {
     rows?: Place[];
     error?: string;
   }>();
-  useEffect(() => {
-    let live = true;
-    const timer = setTimeout(async () => {
-      try {
-        const query = new URLSearchParams({
-          ...period(q.start, q.minutes),
-          lat: String(center.latitude),
-          lng: String(center.longitude),
-          radiusKm: q.radiusKm,
-          vehicleType: q.vehicleType,
-        });
-        const rows = await request(
-          token,
-          'listings?' + query,
-          marketListing.array(),
-        );
-        if (live)
-          save({
-            q,
-            center,
-            version,
-            rows: rows.sort((a, b) => a.distanceKm - b.distanceKm),
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      async function load(silent = false) {
+        try {
+          const query = new URLSearchParams({
+            ...period(q.start, q.minutes),
+            lat: String(center.latitude),
+            lng: String(center.longitude),
+            radiusKm: q.radiusKm,
+            vehicleType: q.vehicleType,
           });
-      } catch (e) {
-        if (live) save({ q, center, version, error: (e as Error).message });
+          const rows = await request(
+            token,
+            'listings?' + query,
+            marketListing.array(),
+          );
+          if (live)
+            save({
+              q,
+              center,
+              version,
+              rows: rows.sort((a, b) => a.distanceKm - b.distanceKm),
+            });
+        } catch (e) {
+          if (!live) return;
+          // Si falla la actualización, se conserva la lista sin plazas libres viejas.
+          if (silent)
+            save(
+              (old) =>
+                old && {
+                  ...old,
+                  rows: old.rows?.map((r) => ({ ...r, live: null })),
+                },
+            );
+          else save({ q, center, version, error: (e as Error).message });
+        }
       }
-    }, 300);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [q, center, version, token]);
+      const first = setTimeout(() => void load(), 300);
+      const timer = setInterval(() => {
+        if (AppState.currentState === 'active') void load(true);
+      }, 30000);
+      return () => {
+        live = false;
+        clearTimeout(first);
+        clearInterval(timer);
+      };
+    }, [q, center, version, token]),
+  );
   return {
     ...(data?.q === q && data.center === center && version === data.version
       ? {

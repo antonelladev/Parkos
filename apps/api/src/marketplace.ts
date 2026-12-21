@@ -50,13 +50,14 @@ async function listing(sql: Transaction, org: string, req: FastifyRequest) {
       ? {}
       : parse(c.editListing, req.body)
     : parse(c.newListing, req.body);
+  const kind = id ? null : parse(c.newListing, req.body).kind;
   const [row] = id
     ? await sql`update listings set title=coalesce(${data.title ?? null},title),description=coalesce(${data.description ?? null},description),
  address=coalesce(${data.address ?? null},address),lat=coalesce(${data.lat ?? null},lat),lng=coalesce(${data.lng ?? null},lng),
  vehicle_type=coalesce(${data.vehicleType ?? null},vehicle_type),status=coalesce(${data.status ?? null},status)
  where ${scope} and id=${id} returning *`
-    : await sql`insert into listings(organization_id,facility_id,vehicle_type,title,description,address,lat,lng,status,is_demo)
- values(${org},${f},${data.vehicleType!},${data.title!},${data.description!},${data.address!},${data.lat!},${data.lng!},${data.status!},${site.is_demo}) returning *`;
+    : await sql`insert into listings(organization_id,facility_id,kind,vehicle_type,title,description,address,lat,lng,status,is_demo)
+ values(${org},${f},${kind},${data.vehicleType!},${data.title!},${data.description!},${data.address!},${data.lat!},${data.lng!},${data.status!},${site.is_demo}) returning *`;
   if (!row) throw new Failure(404);
   if (row.status === 'published') {
     const [ok] =
@@ -74,13 +75,15 @@ async function search(sql: Transaction, req: FastifyRequest) {
   );
   const q = parse(c.marketSearch, req.query);
   const rows =
-    await sql`select m.*,array(select position from app.public_photos(m.id,null) order by position) photos from app.market_options(${listingId ?? null},${q.from},${q.to},${q.lat},${q.lng},${q.radiusKm},${q.vehicleType}) m`;
+    await sql`select m.*,v.kind,v.free,v.total,array(select position from app.public_photos(m.id,null) order by position) photos from app.market_options(${listingId ?? null},${q.from},${q.to},${q.lat},${q.lng},${q.radiusKm},${q.vehicleType}) m cross join lateral app.market_live(m.id) v order by m.distance,m.id`;
   const results = rows.map((r) =>
     c.marketListing.parse({
       id: r.id,
       photos: r.photos,
       title: r.title,
       vehicleType: r.vehicle_type,
+      kind: r.kind,
+      live: r.free === null ? null : { free: r.free, total: r.total },
       distanceKm: r.distance,
       approximateLocation: { lat: r.approx_lat, lng: r.approx_lng },
       quote: price(r, q),
@@ -498,7 +501,7 @@ async function photo(sql: Transaction, req: FastifyRequest, org?: string) {
 }
 async function inventory(sql: Transaction, org: string) {
   return c.ownerListings.parse(
-    await sql`select l.id,l.facility_id "facilityId",title,description,address,lat::float8 lat,lng::float8 lng,l.vehicle_type "vehicleType",l.status,l.is_demo demo,
+    await sql`select l.id,l.facility_id "facilityId",title,description,address,lat::float8 lat,lng::float8 lng,l.kind,l.vehicle_type "vehicleType",l.status,l.is_demo demo,
  array(select position from listing_photos where organization_id=${org} and listing_id=l.id order by position) photos,
  coalesce((select json_agg(json_build_object('weekday',weekday,'startsAt',left(starts_at::text,5),'endsAt',left(ends_at::text,5)) order by weekday,starts_at) from listing_windows where organization_id=${org} and listing_id=l.id),'[]') windows,
  (select count(*)::int from spaces where organization_id=${org} and facility_id=l.facility_id and vehicle_type=l.vehicle_type and status='active') spaces,

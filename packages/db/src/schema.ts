@@ -320,6 +320,7 @@ export const listings = pgTable(
   'listings',
   {
     ...scoped(),
+    kind: text().default('private').notNull(),
     title: text().notNull(),
     description: text().default('').notNull(),
     address: text().notNull(),

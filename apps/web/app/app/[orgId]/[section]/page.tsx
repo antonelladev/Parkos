@@ -5,6 +5,7 @@ import { Parking } from '../../../parking';
 import { Alert } from '@parkos/ui';
 import { Guide } from '../../../guide';
 import { LivePage } from '../../../live';
+import { Publish } from '../../../publish';
 const titles = {
   mapa: 'Mapa en vivo',
   panel: 'Panel',
@@ -12,6 +13,7 @@ const titles = {
   consola: 'Consola',
   tarifas: 'Tarifas',
   plazas: 'Plazas',
+  publicar: 'Publicar',
 };
 export default async function Page({
   params,
@@ -22,6 +24,7 @@ export default async function Page({
 }) {
   const { orgId, section } = await params;
   if (
+    section !== 'publicar' &&
     section !== 'mapa' &&
     section !== 'panel' &&
     section !== 'caja' &&
@@ -38,6 +41,39 @@ export default async function Page({
   const facility = q.facility
     ? list.data.find((f) => f.id === q.facility)
     : list.data[0];
+  if (section === 'publicar') {
+    if (!['owner', 'admin'].includes(org.current.role))
+      return <Alert>Sin permiso</Alert>;
+    if (!facility) {
+      if (q.facility) notFound();
+      return (
+        <>
+          <h1>{titles[section]}</h1>
+          <a className="link" href={'/app/' + orgId + '/instalaciones'}>
+            Primero crea una instalación
+          </a>
+        </>
+      );
+    }
+    const path = facilityPath(orgId) + '/' + facility.id;
+    const [spaces, rates, listings] = await Promise.all([
+      apiFetch(path + '/spaces', c.space.array()),
+      apiFetch(path + '/tariffs', c.tariff.array()),
+      apiFetch('organizations/' + orgId + '/listings', c.ownerListings),
+    ]);
+    if (!spaces.ok || !rates.ok || !listings.ok)
+      return <Alert>Sin permiso</Alert>;
+    return (
+      <Publish
+        key={facility.id}
+        facility={facility}
+        facilities={list.data}
+        spaces={spaces.data}
+        rates={rates.data}
+        listings={listings.data.filter((l) => l.facilityId === facility.id)}
+      />
+    );
+  }
   if (section === 'mapa' || section === 'panel') {
     if (
       section === 'panel' &&

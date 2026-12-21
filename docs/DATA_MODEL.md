@@ -90,3 +90,7 @@ M-L2 comprueba toda membresía dentro de `app.lock_listing` en la transacción d
 La migración 20261226000000 agrega driver_profiles (PK user_id de Auth, display_name, vehicle_plate, phone y updated_at). Excepción global como idempotency_keys, RLS solo del titular. app.owner_driver verifica la organización, reserva y permiso antes de proyectar el perfil y contar salidas globales sin exponer otras filas. app.demo_driver consulta exclusivamente metadatos administrados por servidor. La reserva hereda DEMO de la publicación o del conductor y los pagos de su reserva.
 
 listing_photos tiene UUID, FK compuesta (organization_id, listing_id), posición única 0–5, image bytea de hasta 1 MiB, mime, created_at e is_demo. Solo listings.manage administra el contenido. app.public_photos exige usuario autenticado y publicación activa. Ambas tablas fuerzan RLS y api_only.
+
+## M-L4
+
+La migración aditiva 20261227000000 agrega listings.kind (`private` o `commercial`, `private` en las filas existentes), que se fija al crear. app.market_live devuelve solo conteos de publicaciones comerciales activas a usuarios autenticados del API, sin placas, plazas ni reservas. app.market_options conserva su firma y descuenta las sesiones abiertas sin plaza.

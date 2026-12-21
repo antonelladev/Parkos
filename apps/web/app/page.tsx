@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { HeroVideo } from './hero-video';
 import { Lot } from './lot';
 
 export const metadata: Metadata = {
@@ -49,6 +50,7 @@ export default function Home() {
       </header>
       <main>
         <section className="hero">
+          <HeroVideo />
           <div>
             <h1>Cada plaza, a la vista.</h1>
             <p>

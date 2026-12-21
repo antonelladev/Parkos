@@ -1,7 +1,7 @@
 import { Profile, Photo } from '../src/Mode';
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import MapView, { Circle } from 'react-native-maps';
+import { ParkMap } from '../src/ParkMap';
 import { driverResult } from '@parkos/contracts';
 import {
   Button,
@@ -9,7 +9,6 @@ import {
   Page,
   useTask,
   useSession,
-  useColors,
   Problem,
   Skeleton,
 } from '../src/ui';
@@ -40,8 +39,7 @@ export default function Place() {
   const { rows, error, retry } = useResults(q, center),
     r = rows?.find((x) => x.id === p.id),
     { token } = useSession(),
-    task = useTask(),
-    t = useColors();
+    task = useTask();
   async function reserve() {
     try {
       const saved = await request(
@@ -97,21 +95,12 @@ export default function Place() {
             <Photo key={i} path={'listings/' + r.id + '/photos/' + i} />
           ))}
           <T>Zona aproximada</T>
-          <MapView
-            style={{ height: 200, borderRadius: 16 }}
-            initialRegion={{
-              ...coords(r),
-              latitudeDelta: 0.009,
-              longitudeDelta: 0.009,
-            }}
-          >
-            <Circle
-              center={coords(r)}
-              radius={180}
-              fillColor={t.primary + '22'}
-              strokeColor={t.primary}
-            />
-          </MapView>
+          <ParkMap
+            style={{ height: 200, borderRadius: 16, overflow: 'hidden' }}
+            center={coords(r)}
+            delta={0.009}
+            zone={coords(r)}
+          />
           <T>La dirección exacta aparece cuando el dueño confirma</T>
           <T>
             Pagas al dueño con su QR cuando confirme. Parkos no cobra ni guarda

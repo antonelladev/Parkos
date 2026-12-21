@@ -11,7 +11,8 @@ import { useFocusEffect } from 'expo-router';
 import * as store from 'expo-secure-store';
 import * as picker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import MapView from 'react-native-maps';
+import type { CameraRef } from '@maplibre/maplibre-react-native';
+import { ParkMap } from '../../src/ParkMap';
 import { z } from 'zod';
 import * as c from '@parkos/contracts';
 import { Photo, useMode } from '../../src/Mode';
@@ -273,6 +274,7 @@ function Wizard({
     [review, returnToReview] = useState(initial.step === 6),
     [progress, report] = useState(''),
     [done, finish] = useState(false),
+    map = useRef<CameraRef>(null),
     writes = useRef(Promise.resolve()),
     [selector, pick] = useState<'startsAt' | 'endsAt'>();
   const l = d.original,
@@ -295,10 +297,12 @@ function Wizard({
     if (!initial.id && !initial.address && initial.step === 0)
       void locate()
         .then((p) => {
-          if (p)
-            set((old) =>
-              old.address ? old : { ...old, lat: p.latitude, lng: p.longitude },
-            );
+          if (!p) return;
+          set((old) => {
+            if (old.address) return old;
+            map.current?.jumpTo({ center: [p.longitude, p.latitude] });
+            return { ...old, lat: p.latitude, lng: p.longitude };
+          });
         })
         .catch(() => {});
   }, []);
@@ -544,18 +548,12 @@ function Wizard({
       {step === 0 && (
         <>
           <View>
-            <MapView
+            <ParkMap
+              camera={map}
               style={{ height: 270 }}
-              region={{
-                latitude: d.lat,
-                longitude: d.lng,
-                latitudeDelta: 0.007,
-                longitudeDelta: 0.007,
-              }}
-              onRegionChangeComplete={(r, details) => {
-                if (details?.isGesture)
-                  change({ lat: r.latitude, lng: r.longitude });
-              }}
+              center={{ latitude: d.lat, longitude: d.lng }}
+              delta={0.007}
+              moved={(p) => change({ lat: p.latitude, lng: p.longitude })}
             />
             <View
               pointerEvents="none"

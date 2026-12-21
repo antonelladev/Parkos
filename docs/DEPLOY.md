@@ -10,7 +10,7 @@ Decisión D4 (2026-12-20): opción **Gratis**. Ver ADR-0004.
 
 Límites aceptados: el servicio se duerme tras 15 minutos sin visitas (primera carga ~1 minuto) y la base se pausa tras 7 días sin uso (se reactiva desde el panel de Supabase). El worker del outbox no corre en la demo: los eventos quedan pendientes.
 
-El API escucha solo en `127.0.0.1:3001` dentro del servicio; la web es lo único público. Pagos QR: proveedor simulado y rotulado (`NODE_ENV=demo` para el API).
+El API escucha solo en `127.0.0.1:3001` dentro del servicio. La web reenvía `/v1/*` al API para que la app móvil use la misma dirección (`apps/web/next.config.ts`). Pagos QR: proveedor simulado y rotulado (`NODE_ENV=demo` para el API).
 
 ## Pasos de la propietaria (una sola vez)
 
@@ -24,4 +24,12 @@ El API escucha solo en `127.0.0.1:3001` dentro del servicio; la web es lo único
 
 ## Base de datos
 
-Las migraciones de `supabase/migrations/` se aplicaron el 2026-12-20 con el conector de Supabase (sin datos). Las siguientes se aplican igual, en orden, nunca con reset.
+Las migraciones de `supabase/migrations/` se aplicaron el 2026-12-20 con el conector de Supabase (sin datos). Las siguientes se aplican igual, en orden, nunca con reset. El 2026-12-20 se aplicaron también `20261224` a `20261227`.
+
+## APK de prueba
+
+`.github/workflows/apk.yml` la compila gratis en GitHub Actions. En un PR solo comprueba que compile. Al fusionar en `main` la deja en `https://github.com/antonelladev/parkos/releases/download/apk/parkos.apk`, enlace que usa la portada (requiere que el repo sea público).
+
+- Usa `https://parkos-demo.onrender.com`. Si Render asigna otra dirección, guardarla en GitHub → Settings → Secrets and variables → Actions → Variables → `PARKOS_PUBLIC_URL` y volver a ejecutar el workflow.
+- Firmada con la clave de pruebas de la plantilla de Expo. No sirve para Google Play.
+- El mapa usa MapLibre con OpenFreeMap (sin clave ni costo). Por eso la app **ya no abre en Expo Go**; se prueba con la APK.

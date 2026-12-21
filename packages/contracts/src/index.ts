@@ -515,3 +515,4 @@ const breakdown = z.object({
 export const earnings = breakdown
   .extend({ currency: z.string(), demo: breakdown })
   .array();
+export { authMessage } from './auth-message.js';

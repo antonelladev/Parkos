@@ -1,3 +1,4 @@
+import { authMessage } from '@parkos/contracts';
 import { useState } from 'react';
 import { auth } from '../src/auth';
 import { Page, T, Field, Button, useTask } from '../src/ui';
@@ -12,7 +13,7 @@ export default function Access() {
       : auth.signInWithPassword({ email: email.trim(), password }));
     if (error?.name === 'AuthRetryableFetchError')
       throw Error('Sin conexión. Revisa tus datos o Wi-Fi.');
-    if (error) throw Error('Revisa tu correo, contraseña y conexión.');
+    if (error) throw Error(authMessage(error.code, create));
     setPassword('');
     if (!data.session) setNotice('Confirma tu correo para ingresar.');
   }

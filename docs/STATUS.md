@@ -4,7 +4,7 @@ _Última actualización: 2026-12-20 · por Claude_
 
 ## Fase actual
 
-**M-L5 (web publicada y APK) en revisión.** M-L4 fusionado en el PR #22. Falta: pasos de la propietaria en `docs/DEPLOY.md`, y probar la APK en un teléfono. Ver `docs/HANDOFF.md`.
+**Web publicada en AWS (`claude/mapa-en-vivo`, en revisión).** M-L5 fusionado en el PR #23. Portada con vista aérea interactiva (datos simulados y rotulados); la app distingue parqueos y particulares. Falta: apagar «Confirm email» en Supabase, y probar la APK en un teléfono. Ver `docs/HANDOFF.md`.
 
 ### Verificación única del 20 de diciembre de 2026
 
@@ -42,7 +42,7 @@ Prueba manual local con Auth y API en 3013, sin teléfono. Se dejaron tres publi
 - D1 Nombre: **Parkos** (riesgo de marca con parkos.com aceptado; revisar SENAPI y dominio antes del lanzamiento comercial).
 - D2 Stack: **TypeScript de punta a punta** (ADR-0002, Aceptada).
 - D3 Alcance del MVP: **"Essential vivo"** — operación diaria + mapa en vivo, editor v1 y simulador (DISCOVERY §6).
-- D5 Repo: `antonelladev/parkos` (privado).
+- D5 Repo: `antonelladev/parkos` (público desde el 2026-12-20, necesario para descargar la APK).
 - D9 Marketplace de parqueos con app Android: **aprobado** (2026-12-20). Mismo monolito, app Expo (React Native), sin custodia de fondos en el MVP (ADR-0005, `docs/discovery/MARKETPLACE.md`).
 - pnpm se usa solo dentro del proyecto vía Corepack (sin instalación global en la Mac).
 - Docker Desktop y descarga de imágenes de Supabase en la Mac: aprobado (2026-12-19). ~5 GB de imágenes.
@@ -53,7 +53,7 @@ Prueba manual local con Auth y API en 3013, sin teléfono. Se dejaron tres publi
 
 ## Notas de decisiones recientes
 
-- D4 Hosting de la demo: **Gratis** (2026-12-20). Supabase Free `parkos-demo` en São Paulo, ya creado con todas las migraciones; Render Free con web y API en un servicio (`render.yaml`). Pasos pendientes de la propietaria en `docs/DEPLOY.md`.
+- D4 Hosting de la demo: **Gratis** (2026-12-20). Supabase Free `parkos-demo` en São Paulo, ya creado con todas las migraciones; web y API en AWS Amplify, como Nectar (cambio del mismo día, ADR-0004). Pasos pendientes de la propietaria en `docs/DEPLOY.md`.
 - D7 Dirección visual: **aprobada** el 2026-12-19 ("me gusta. continúa"). Video de portada optimizado en los archivos del proyecto (`parkos-media/`). Pendiente menor: el video muestra el emblema de Mercedes; pedir una versión sin marcas antes de usarlo en producción.
 
 ## Completado

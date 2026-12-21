@@ -2,10 +2,11 @@
   "name": "@parkos/api",
   "private": true,
   "type": "module",
+  "exports": "./dist/index.js",
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.check.json",
-    "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && tsc --declaration -p tsconfig.build.json",
     "test": "vitest run src",
     "start": "node dist/server.js",
     "test:integration": "vitest run integration"

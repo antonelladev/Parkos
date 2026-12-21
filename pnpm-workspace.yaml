@@ -1,3 +1,6 @@
 packages:
   - apps/*
   - packages/*
+# esbuild funciona sin su script de instalación: se rechaza de forma explícita.
+allowBuilds:
+  esbuild: false

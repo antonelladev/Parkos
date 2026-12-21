@@ -1,0 +1,14 @@
+{
+  "name": "parkos",
+  "deploy": {
+    // El empaquetador de Amplify no admite los enlaces de pnpm: instalación plana.
+    "install": "npm install --global pnpm@12.30.1 && pnpm_config_node_linker=hoisted pnpm install --frozen-lockfile --filter parkos --filter '@parkos/web...'",
+    // Primero los paquetes del repo (contratos, base, API), después Next.
+    "build": "export pnpm_config_node_linker=hoisted && pnpm --filter '@parkos/web^...' build && pnpm exec adapter-nextjs",
+    "output_directory": ".amplify",
+  },
+  "env": {
+    "preview": {},
+    "production": {},
+  },
+}

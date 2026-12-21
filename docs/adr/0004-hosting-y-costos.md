@@ -17,3 +17,7 @@ Elegir host del API tras un spike comparativo (latencia desde Bolivia, cold star
 ## Decisión (2026-12-20)
 
 Opciones presentadas: Gratis (US$ 0), API siempre encendido (~US$ 7/mes en Render Starter), Todo estable (~US$ 42/mes con Supabase Pro). Elegida: **Gratis**. Supabase Free (São Paulo) + un servicio Free de Render con web y API juntos (el API no queda expuesto). Detalle y pasos en `docs/DEPLOY.md`. Subir de plan no exige cambios de código.
+
+## Cambio (2026-12-20)
+
+La propietaria pidió publicar como Nectar: **AWS Amplify Gen 3** con el subdominio `parkos.antonella.cloud`. Render queda descartado (no llegó a usarse). El API corre dentro de la web, sin otro servicio que mantener.

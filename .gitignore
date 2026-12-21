@@ -13,3 +13,4 @@ coverage/
 *.tsbuildinfo
 apps/web/next-env.d.ts
 apps/mobile/android/
+.amplify/

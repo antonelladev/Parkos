@@ -46,6 +46,8 @@ export default function Layout() {
       >
         <Stack.Protected guard={!session.token}>
           <Stack.Screen name="index" />
+          <Stack.Screen name="login" />
+          <Stack.Screen name="registro" />
         </Stack.Protected>
         <Stack.Protected guard={!!session.token}>
           <Stack.Screen name="(tabs)" />

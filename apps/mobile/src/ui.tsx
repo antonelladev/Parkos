@@ -120,11 +120,13 @@ export function Field({
   value,
   set,
   secret = false,
+  email = false,
 }: {
   label: string;
   value: string;
   set: (v: string) => void;
   secret?: boolean;
+  email?: boolean;
 }) {
   const t = useColors();
   return (
@@ -134,6 +136,11 @@ export function Field({
         accessibilityRole="text"
         accessibilityLabel={label}
         autoCapitalize="none"
+        {...(email && {
+          keyboardType: 'email-address' as const,
+          autoComplete: 'email' as const,
+          autoCorrect: false,
+        })}
         secureTextEntry={secret}
         value={value}
         onChangeText={set}
@@ -299,6 +306,7 @@ export function useTask() {
     run,
     clear: () => setError(''),
     busy,
+    error,
     feedback: busy ? (
       <Skeleton />
     ) : error ? (

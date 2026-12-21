@@ -5,6 +5,7 @@ Código escrito por Claude.
 - Portada: se quitó el cuadro «Así se ve tu parqueo» y se agregó, bajo el hero, una vista aérea interactiva (`apps/web/app/lot.tsx`). Datos **simulados**, rotulados en pantalla. No hay cámaras, lectura automática de placas ni barreras.
 - Portada: video de la propietaria en bucle de ida y vuelta (`public/hero.mp4`, sin audio), con pausa e imagen fija si se pide movimiento reducido. Muestra el emblema de Mercedes: cambiar antes del lanzamiento comercial.
 - Mapa de la portada: tocar una plaza verde trae un auto que se estaciona; tocar una ocupada lo hace salir. Sin precios ni registro en esa sección, por pedido de la propietaria.
+- App: bienvenida, inicio de sesión y registro en pantallas separadas (`src/Access.tsx`). Sin ver en un teléfono.
 - Ingreso: la web y la app explican el motivo real del rechazo (`authMessage` en `packages/contracts`).
 - App: `kind` se muestra como «Parqueo» (marcador cuadrado con «P») o «Particular», y se puede filtrar por tipo. No cambia la base ni el API.
 - El API corre dentro de la web (`apps/web/lib/backend.ts`, `app/v1/[...path]/route.ts`). Con el pooler en el puerto 6543 no se usan sentencias preparadas.

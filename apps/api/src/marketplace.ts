@@ -74,10 +74,11 @@ async function search(sql: Transaction, req: FastifyRequest) {
   );
   const q = parse(c.marketSearch, req.query);
   const rows =
-    await sql`select * from app.market_options(${listingId ?? null},${q.from},${q.to},${q.lat},${q.lng},${q.radiusKm},${q.vehicleType})`;
+    await sql`select m.*,array(select position from app.public_photos(m.id,null) order by position) photos from app.market_options(${listingId ?? null},${q.from},${q.to},${q.lat},${q.lng},${q.radiusKm},${q.vehicleType}) m`;
   const results = rows.map((r) =>
     c.marketListing.parse({
       id: r.id,
+      photos: r.photos,
       title: r.title,
       vehicleType: r.vehicle_type,
       distanceKm: r.distance,
@@ -94,13 +95,17 @@ async function reserve(sql: Transaction, req: FastifyRequest) {
   const [lock] = await sql`select app.lock_listing(${q.listingId}) as own`;
   if (lock?.own == null) throw new Failure(404);
   if (lock.own) throw new Conflict('own_listing');
+  if (
+    !(await sql`select 1 from driver_profiles where user_id=auth.uid()`).length
+  )
+    throw new Conflict('profile_required');
   const [r] =
     await sql`select * from app.market_options(${q.listingId},${q.from},${q.to},null,null,null,null)`;
   if (!r) throw new Conflict('booking_unavailable');
   const quote = price(r, q);
   const [booking] =
     await sql`insert into bookings(organization_id,facility_id,listing_id,space_id,vehicle_type,period,quoted_cents,currency,tariff_version_id,is_demo)
- values(${r.organization_id},${r.facility_id},${r.id},${r.space_id},${r.vehicle_type},tstzrange(${q.from},${q.to}),${quote.amountCents},${quote.currency},${r.tariff_id},${r.is_demo})
+ values(${r.organization_id},${r.facility_id},${r.id},${r.space_id},${r.vehicle_type},tstzrange(${q.from},${q.to}),${quote.amountCents},${quote.currency},${r.tariff_id},${r.is_demo} or app.demo_driver())
  returning id,status,is_demo as demo,expires_at as "expiresAt"`;
   return { ...booking, quote };
 }
@@ -115,20 +120,28 @@ async function bookings(
 ) {
   const scope = org ? sql`organization_id=${org}` : sql`driver_id=auth.uid()`;
   if (!decision) {
-    const { limit, before } = parse(c.bookingQuery, req.query);
+    const { limit, before, status } = org
+      ? parse(c.ownerQuery, req.query)
+      : { ...parse(c.bookingQuery, req.query), status: undefined };
+    const filter = status
+      ? sql`and (case when status='requested' and expires_at<=clock_timestamp() then 'expired' else status end)=${status}`
+      : sql``;
+    const details = org
+      ? sql`vehicle_type "vehicleType",app.owner_driver(${org},id) driver,coalesce((select json_agg(json_build_object('kind',kind,'status',status,'amountCents',amount_cents::text,'submittedAt',submitted_at) order by kind) from booking_payments where organization_id=${org} and booking_id=bookings.id),'[]') payments,`
+      : sql``;
     const [time, key] = before?.split('|') ?? [];
     const older = before
       ? sql`and (created_at,id)<(${time!}::text::timestamptz,${key!}::uuid)`
       : sql``;
 
     const rows =
-      await sql`select id,to_char(created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')||'|'||id::text as cursor,
+      await sql`select id,${details}to_char(created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')||'|'||id::text as cursor,
  final_cents::text "finalCents",(select p.status from booking_payments p where p.organization_id=bookings.organization_id and p.booking_id=bookings.id order by p.kind desc limit 1) "paymentStatus",
  (select p.kind from booking_payments p where p.organization_id=bookings.organization_id and p.booking_id=bookings.id order by p.kind desc limit 1) "paymentKind",
  checked_in_at "checkedInAt",checked_out_at "checkedOutAt",listing_id as "listingId",space_id as "spaceId",${bookingState(sql)},lower(period) as "from",upper(period) as "to",expires_at as "expiresAt",
  jsonb_build_object('amountCents',quoted_cents::text,'currency',currency) quote,is_demo demo,
- ${org ? sql`null` : sql`app.booking_location(id)`} as location from bookings where ${scope} ${older} order by created_at desc,id desc limit ${limit + 1}`;
-    return c.bookingPage.parse({
+ ${org ? sql`null` : sql`app.booking_location(id)`} as location from bookings where ${scope} ${filter} ${older} order by created_at desc,id desc limit ${limit + 1}`;
+    return (org ? c.ownerPage : c.bookingPage).parse({
       items: rows.slice(0, limit).map((r) => ({ ...r, ...r.location })),
       nextBefore: rows.length > limit ? rows[limit - 1]!.cursor : null,
     });
@@ -323,6 +336,32 @@ export function marketplaceRoutes(
     base = tenant + '/facilities/:facilityId/listings',
     managed = tenant + '/bookings',
     market = '/v1/marketplace';
+  const photos = base + '/:listingId/photos/:position';
+  for (const [method, url] of [
+    ['GET', tenant + '/listings'],
+    ['GET', tenant + '/earnings'],
+    ['GET', photos],
+    ['PUT', photos],
+    ['DELETE', photos],
+  ] as const) {
+    const income = url.endsWith('/earnings');
+    app.route({
+      method,
+      url,
+      bodyLimit: 2621440,
+      preHandler: permit(
+        income ? 'bookings.manage' : 'listings.manage',
+        (req) => (sql, org) =>
+          income
+            ? earnings(sql, org, req)
+            : url === photos
+              ? photo(sql, req, org)
+              : inventory(sql, org),
+      ),
+      handler: async (req, reply) =>
+        reply.code(req.savedStatus ?? 200).send(req.result),
+    });
+  }
   const qr = tenant + '/facilities/:facilityId/payment-qr',
     payment = managed + '/:id/payments/:kind';
   for (const [method, url] of [
@@ -366,6 +405,9 @@ export function marketplaceRoutes(
     });
   }
   for (const [method, url, effect] of [
+    ['GET', '/profile', profile],
+    ['PUT', '/profile', profile],
+    ['GET', '/listings/:listingId/photos/:position', photo],
     ['GET', '/bookings/:id', driver],
     ['GET', '/bookings/:id/payment-qr', driver],
     ['PUT', '/bookings/:id/payments/:kind/proof', driver],
@@ -397,4 +439,124 @@ export function marketplaceRoutes(
       },
     });
   }
+}
+
+async function profile(sql: Transaction, req: FastifyRequest) {
+  const fields = sql`display_name "displayName",vehicle_plate "vehiclePlate",phone`;
+  if (req.method === 'GET' || req.method === 'HEAD')
+    return (
+      (
+        await sql`select ${fields} from driver_profiles where user_id=auth.uid()`
+      )[0] ?? null
+    );
+  const p = parse(c.profile, req.body);
+  return (
+    await sql`insert into driver_profiles(display_name,vehicle_plate,phone) values(${p.displayName},${p.vehiclePlate},${p.phone})
+ on conflict(user_id) do update set display_name=excluded.display_name,vehicle_plate=excluded.vehicle_plate,phone=excluded.phone,updated_at=now() returning ${fields}`
+  )[0];
+}
+async function photo(sql: Transaction, req: FastifyRequest, org?: string) {
+  const {
+    listingId: id,
+    facilityId,
+    position,
+  } = parse(
+    z.object({
+      listingId: z.uuid(),
+      facilityId: z.uuid().optional(),
+      position: c.photoPosition,
+    }),
+    req.params,
+  );
+  if (!org)
+    return image(
+      (await sql`select * from app.public_photos(${id},${position})`)[0],
+    );
+  const [listing] =
+    await sql`select is_demo from listings where organization_id=${org} and facility_id=${facilityId!} and id=${id}`;
+  if (!listing) throw new Failure(404);
+  const scope = sql`organization_id=${org} and listing_id=${id} and position=${position}`;
+  if (req.method === 'GET' || req.method === 'HEAD')
+    return image(
+      (
+        await sql`select image,mime,is_demo demo from listing_photos where ${scope}`
+      )[0],
+    );
+  if (req.method === 'DELETE') {
+    if (
+      !(await sql`delete from listing_photos where ${scope} returning id`)
+        .length
+    )
+      throw new Failure(404);
+  } else {
+    const { bytes, mime } = decodeImage(req.body, true);
+    await sql`insert into listing_photos(organization_id,listing_id,position,image,mime,is_demo)
+ values(${org},${id},${position},${bytes},${mime},${listing.is_demo})
+ on conflict(listing_id,position) do update set image=excluded.image,mime=excluded.mime where listing_photos.organization_id=${org}`;
+  }
+  return { position, demo: listing.is_demo };
+}
+async function inventory(sql: Transaction, org: string) {
+  return c.ownerListings.parse(
+    await sql`select l.id,l.facility_id "facilityId",title,description,address,lat::float8 lat,lng::float8 lng,l.vehicle_type "vehicleType",l.status,l.is_demo demo,
+ array(select position from listing_photos where organization_id=${org} and listing_id=l.id order by position) photos,
+ coalesce((select json_agg(json_build_object('weekday',weekday,'startsAt',left(starts_at::text,5),'endsAt',left(ends_at::text,5)) order by weekday,starts_at) from listing_windows where organization_id=${org} and listing_id=l.id),'[]') windows,
+ (select count(*)::int from spaces where organization_id=${org} and facility_id=l.facility_id and vehicle_type=l.vehicle_type and status='active') spaces,
+ exists(select from payment_qr_codes where organization_id=${org} and facility_id=l.facility_id) "hasPaymentQr",
+ (select json_build_object('id',id,'currency',currency,'version',version,'vehicleType',vehicle_type,'freeMinutes',free_minutes,'fractionMinutes',fraction_minutes,'fractionCents',fraction_cents::text,'hourCents',hour_cents::text,'dayCents',day_cents::text) from tariff_versions where organization_id=${org} and facility_id=l.facility_id and vehicle_type=l.vehicle_type order by version desc limit 1) tariff
+ from listings l where l.organization_id=${org} order by created_at desc,id limit 50`,
+  );
+}
+async function earnings(sql: Transaction, org: string, req: FastifyRequest) {
+  const { from, to } = parse(c.earningsQuery, req.query);
+  const rows = await sql`select p.currency,p.is_demo demo,p.status,l.id,l.title,
+ (p.decided_at at time zone f.timezone)::date::text as "day",sum(p.amount_cents)::text amount,count(*)::int n
+ from booking_payments p join bookings b on b.organization_id=p.organization_id and b.id=p.booking_id
+ join listings l on l.organization_id=b.organization_id and l.id=b.listing_id
+ join facilities f on f.organization_id=b.organization_id and f.id=b.facility_id
+ where p.organization_id=${org} and (p.status in ('submitted','pending') or (p.status='accepted' and p.decided_at>=${from} and p.decided_at<${to}))
+ group by p.currency,p.is_demo,p.status,l.id,l.title,"day" order by "day",l.id`;
+  function group(currency: string, demo: boolean) {
+    const selected = rows.filter(
+      (r) => r.currency === currency && r.demo === demo,
+    );
+    function total(status: string) {
+      const items = selected.filter((r) => r.status === status);
+      return {
+        count: items.reduce((n, r) => n + r.n, 0),
+        amountCents: String(items.reduce((n, r) => n + BigInt(r.amount), 0n)),
+      };
+    }
+    const days = new Map<string, bigint>(),
+      listings = new Map<
+        string,
+        { title: string; count: number; acceptedCents: string }
+      >();
+    for (const r of selected)
+      if (r.status === 'accepted') {
+        days.set(r.day, (days.get(r.day) ?? 0n) + BigInt(r.amount));
+        const prev = listings.get(r.id);
+        listings.set(r.id, {
+          title: r.title,
+          count: (prev?.count ?? 0) + r.n,
+          acceptedCents: String(
+            BigInt(prev?.acceptedCents ?? 0) + BigInt(r.amount),
+          ),
+        });
+      }
+    return {
+      accepted: total('accepted'),
+      submitted: total('submitted'),
+      pending: total('pending'),
+      byDay: [...days].map(([date, n]) => ({ date, acceptedCents: String(n) })),
+      byListing: [...listings].map(([listingId, v]) => ({ listingId, ...v })),
+    };
+  }
+  return c.earnings.parse(
+    [...new Set(rows.map((r) => r.currency))].map((currency) => ({
+      currency,
+      ...group(currency, false),
+      demo: group(currency, true),
+    })),
+  );
 }

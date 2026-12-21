@@ -57,6 +57,7 @@ export const apiError = z.object({
       'space_occupied',
       'space_unavailable',
       'missing_tariff',
+      'profile_required',
       'listing_incomplete',
       'booking_unavailable',
       'own_listing',
@@ -330,7 +331,22 @@ export const quote = z.strictObject({
   currency: z.string().length(3),
 });
 const locationFields = { lat: listingFields.lat, lng: listingFields.lng };
+export const profile = z.strictObject({
+  displayName: z.string().trim().min(2).max(60),
+  vehiclePlate: z
+    .string()
+    .regex(/^[A-Z0-9-]{2,12}$/)
+    .nullable()
+    .default(null),
+  phone: z
+    .string()
+    .regex(/^[+]?[0-9]{7,15}$/)
+    .nullable()
+    .default(null),
+});
+export const photoPosition = z.coerce.number().int().min(0).max(5);
 export const marketListing = z.strictObject({
+  photos: photoPosition.array(),
   id: z.uuid(),
   title: listingFields.title,
   vehicleType,
@@ -425,3 +441,67 @@ export const bookingPage = z.strictObject({
     .array(),
   nextBefore: cursor.nullable(),
 });
+
+export const ownerQuery = bookingQuery.extend({
+  status: booking.shape.status.optional(),
+});
+export const ownerPage = bookingPage.extend({
+  items: bookingPage.shape.items.element
+    .safeExtend({
+      vehicleType,
+      driver: z.strictObject({
+        displayName: z.string(),
+        vehiclePlate: z.string().nullable(),
+        completedVisits: z.int(),
+        phone: z.string().optional(),
+      }),
+      payments: bookingPayment
+        .omit({ currency: true, demo: true })
+        .extend({ submittedAt: z.coerce.date().nullable() })
+        .array(),
+    })
+    .array(),
+});
+export const ownerListings = newListing
+  .extend({
+    id: z.uuid(),
+    facilityId: z.uuid(),
+    demo: z.boolean(),
+    spaces: z.int(),
+    windows: listingWindows.shape.windows,
+    photos: photoPosition.array(),
+    tariff: tariff.nullable(),
+    hasPaymentQr: z.boolean(),
+  })
+  .array();
+export const earningsQuery = z
+  .strictObject({
+    from: z.iso.datetime({ offset: true }),
+    to: z.iso.datetime({ offset: true }),
+  })
+  .refine(
+    (q) =>
+      Date.parse(q.to) > Date.parse(q.from) &&
+      Date.parse(q.to) - Date.parse(q.from) <= 366 * 86400000,
+  );
+const total = z.object({
+  amountCents: z.string().regex(/^\d+$/),
+  count: z.int(),
+});
+const breakdown = z.object({
+  accepted: total,
+  pending: total,
+  submitted: total,
+  byListing: z
+    .object({
+      listingId: z.uuid(),
+      title: z.string(),
+      acceptedCents: z.string(),
+      count: z.int(),
+    })
+    .array(),
+  byDay: z.object({ date: z.iso.date(), acceptedCents: z.string() }).array(),
+});
+export const earnings = breakdown
+  .extend({ currency: z.string(), demo: breakdown })
+  .array();

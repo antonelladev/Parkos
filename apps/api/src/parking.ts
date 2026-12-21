@@ -10,6 +10,7 @@ import { cash } from './cash.js';
 import type { SimulatedProvider } from './provider.js';
 const conflicts = {
   ...c.driverErrors,
+  profile_required: 'Completa tu perfil',
   listing_incomplete: 'Faltan horarios, plaza activa o tarifa',
   booking_unavailable: 'No hay plaza disponible para ese horario',
   own_listing: 'No puedes reservar tu publicación',

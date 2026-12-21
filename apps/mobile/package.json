@@ -11,6 +11,7 @@
     "@expo-google-fonts/inter": "0.4.3",
     "@expo-google-fonts/jetbrains-mono": "0.4.1",
     "@expo-google-fonts/space-grotesk": "0.4.1",
+    "@parkos/domain": "workspace:*",
     "@parkos/contracts": "workspace:*",
     "@supabase/supabase-js": "2.105.3",
     "@types/react": "19.3.4",

@@ -85,6 +85,8 @@ function facility(
 const tables = [
   'listings',
   'listing_windows',
+  'driver_profiles',
+  'listing_photos',
   'booking_payments',
   'payment_qr_codes',
   'bookings',
@@ -341,3 +343,29 @@ it('la API de datos de Supabase no ve ni escribe tablas', async () => {
     ).toBeGreaterThan(0);
   });
 });
+
+it('aísla perfiles y fotos y restringe fotos públicas al estado publicado', () =>
+  isolated(async (tx) => {
+    const a = await tenant(tx);
+    await tx`insert into driver_profiles(display_name) values ('Perfil de prueba')`;
+    const [listing] =
+      await tx`insert into listings(organization_id,facility_id,vehicle_type,title,address,lat,lng,is_demo)
+ select organization_id,id,'car','Prueba','Dirección',0,0,is_demo from facilities where organization_id=${a.org} returning id`;
+    await tx`insert into listing_photos(organization_id,listing_id,position,image,mime,is_demo) values(${a.org},${listing!.id},0,decode('ffd8ff','hex'),'image/jpeg',false)`;
+    const b = await tenant(tx);
+    expect(
+      await tx`select * from driver_profiles where user_id=${a.actor}`,
+    ).toHaveLength(0);
+    expect(
+      await tx`select * from listing_photos where organization_id=${a.org}`,
+    ).toHaveLength(0);
+    expect(
+      await tx`select * from app.public_photos(${listing!.id},0)`,
+    ).toHaveLength(0);
+    await rejected(
+      tx,
+      (s) =>
+        s`insert into listing_photos(organization_id,listing_id,position,image,mime,is_demo) values(${b.org},${listing!.id},1,decode('ffd8ff','hex'),'image/jpeg',false)`,
+      '23503',
+    );
+  }));

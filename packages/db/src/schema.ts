@@ -456,3 +456,36 @@ export const bookingPayments = pgTable(
     }),
   ],
 ).enableRLS();
+
+export const driverProfiles = pgTable('driver_profiles', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .default(sql`auth.uid()`)
+    .references(() => users.id, { onDelete: 'cascade' }),
+  displayName: text('display_name').notNull(),
+  vehiclePlate: text('vehicle_plate'),
+  phone: text(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+}).enableRLS();
+export const listingPhotos = pgTable(
+  'listing_photos',
+  {
+    id: id(),
+    organizationId: uuid('organization_id').notNull(),
+    listingId: uuid('listing_id').notNull(),
+    position: smallint().notNull(),
+    image: binary('image').notNull(),
+    mime: text().notNull(),
+    createdAt: createdAt(),
+    isDemo: boolean('is_demo').notNull(),
+  },
+  (t) => [
+    unique().on(t.listingId, t.position),
+    foreignKey({
+      columns: [t.organizationId, t.listingId],
+      foreignColumns: [listings.organizationId, listings.id],
+    }),
+  ],
+).enableRLS();

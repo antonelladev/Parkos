@@ -56,12 +56,14 @@ export function Button({
   label,
   on,
   primary = false,
+  success = false,
   disabled = false,
   children,
 }: {
   label: string;
   on: () => void;
   primary?: boolean;
+  success?: boolean;
   disabled?: boolean;
   children?: ReactNode;
 }) {
@@ -82,13 +84,15 @@ export function Button({
         alignItems: children ? 'stretch' : 'center',
         backgroundColor: disabled
           ? t['bg-deep']
-          : primary
-            ? pressed
-              ? t['primary-hover']
-              : t.primary
-            : pressed
-              ? t.bg
-              : t.surface,
+          : success
+            ? t.success
+            : primary
+              ? pressed
+                ? t['primary-hover']
+                : t.primary
+              : pressed
+                ? t.bg
+                : t.surface,
         borderWidth: 1,
         borderColor: primary && !disabled ? t.primary : t.border,
       })}
@@ -98,9 +102,11 @@ export function Button({
           color={
             disabled
               ? t['text-muted']
-              : primary
-                ? theme.fixed.paper
-                : t['accent-text']
+              : success
+                ? t.bg
+                : primary
+                  ? theme.fixed.paper
+                  : t['accent-text']
           }
         >
           {label}
@@ -148,14 +154,17 @@ export function Field({
 export function Page({
   children,
   footer,
+  refresh,
 }: {
   children: ReactNode;
   footer?: ReactNode;
+  refresh?: React.ReactElement<import('react-native').RefreshControlProps>;
 }) {
   const t = useColors();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView
+        refreshControl={refresh}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, gap: 16 }}
       >

@@ -4,7 +4,7 @@ _Última actualización: 2026-12-20 · por Codex_
 
 ## Fase actual
 
-**M-L3 en el worktree codex/M-L3-owner-app.** Perfil global y DEMO resueltos. Migración aplicada. Falta validar el recorrido en teléfono. Ver `docs/HANDOFF.md`.
+**M-L3 (app del dueño) en revisión en el PR #21.** Siete comandos verdes en la Mac y migración aplicada sin pérdida de filas. Falta el recorrido en un teléfono. Ver `docs/HANDOFF.md`.
 
 ### Verificación única del 20 de diciembre de 2026
 
@@ -110,4 +110,4 @@ Prueba manual local con Auth y API en 3013, sin teléfono. Se dejaron tres publi
 
 1. Propietaria: fusionar el PR de despliegue y seguir los 5 pasos de `docs/DEPLOY.md` (contraseña de `parkos_api`, confirmación de correo, Data API, Render, Site URL).
 2. Claude: con la dirección de Render, apuntar `parkos.antonella.cloud` en Cloudflare y probar el día completo contra la demo.
-3. Marketplace: revisar y fusionar `codex/M-L2-fix-arranque`, probar entrada, salida y exceso en el teléfono, y preparar M-L3 (app del dueño). En paralelo, preparar las entrevistas del M-L0.
+3. Marketplace: probar el modo dueño del PR #21 en Expo Go (y entrada, salida y exceso del conductor), fusionarlo y preparar L4 o L5. En paralelo, preparar las entrevistas del M-L0.

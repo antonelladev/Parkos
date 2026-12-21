@@ -84,3 +84,9 @@ Las funciones SECURITY DEFINER limitan el acceso transversal a sesiones del API 
 - Ambas tablas fuerzan RLS con restricción `api_only`. La API serializa los cambios por reserva. Los triggers crean las obligaciones sin conceder INSERT directo al conductor. `app.driver_rate` expone los parámetros de la tarifa de la reserva propia confirmada y `app.space_reserved` devuelve únicamente un booleano al operador autorizado.
 
 M-L2 comprueba toda membresía dentro de `app.lock_listing` en la transacción de reserva. Los índices por conductor y organización ordenan por fecha de creación e id descendentes. `app.booking_title` limita el título al conductor o gestor autorizado. Los listados y el detalle proyectan el vencimiento aunque aún no se haya materializado.
+
+## M-L3
+
+La migración 20261226000000 agrega driver_profiles (PK user_id de Auth, display_name, vehicle_plate, phone y updated_at). Excepción global como idempotency_keys, RLS solo del titular. app.owner_driver verifica la organización, reserva y permiso antes de proyectar el perfil y contar salidas globales sin exponer otras filas. app.demo_driver consulta exclusivamente metadatos administrados por servidor. La reserva hereda DEMO de la publicación o del conductor y los pagos de su reserva.
+
+listing_photos tiene UUID, FK compuesta (organization_id, listing_id), posición única 0–5, image bytea de hasta 1 MiB, mime, created_at e is_demo. Solo listings.manage administra el contenido. app.public_photos exige usuario autenticado y publicación activa. Ambas tablas fuerzan RLS y api_only.

@@ -149,3 +149,13 @@ Los conflictos 409 distinguen `booking_state`, `payment_state`, `payment_not_acc
 La búsqueda muestra una ubicación aproximada. Solo el titular confirmado recibe la dirección exacta y el QR en el flujo del conductor. Las coordenadas de entrada se usan en memoria y solo se persiste la distancia redondeada. Ni imágenes ni ubicación forman parte de auditoría o eventos.
 
 Para pruebas con teléfono, `HOST` configura la escucha del API. Por defecto vale `127.0.0.1`. Usar `HOST=0.0.0.0` únicamente en una red local de confianza y usar la IP de la Mac en el teléfono.
+
+## M-L3 · Dueño
+
+Bearer obligatorio. Escrituras con `Idempotency-Key`, respuesta 201 también al quitar fotos. Una clave repetida con otro contenido da 422. Recurso ajeno 404, permiso insuficiente 403 y validación 400.
+
+- `GET /v1/marketplace/profile` devuelve el perfil propio o null. PUT guarda displayName (2–60), vehiclePlate opcional (2–12, A–Z, dígitos y guion) y phone opcional (7–15 dígitos con + opcional). POST bookings puede devolver 409 profile_required. Completar el perfil y repetir con la misma clave.
+- `GET /v1/organizations/:orgId/listings` requiere listings.manage. Hasta 50 publicaciones recientes con instalación, ubicación, detalles, estado, horarios, espacios activos, última tarifa, posiciones de fotos, hasPaymentQr y demo.
+- Bajo esa organización, GET, PUT y DELETE en `facilities/:facilityId/listings/:listingId/photos/:position` requieren listings.manage. Posiciones 0 a 5. PUT reemplaza la posición con mime y base64 de JPEG o PNG con firma válida, 413 si supera 1 MiB. GET devuelve la imagen con demo. En marketplace la lista y el detalle incluyen photos y `GET /v1/marketplace/listings/:listingId/photos/:position` solo devuelve fotos publicadas (404 en otro caso).
+- GET bookings de la organización admite status además de before y limit. Requiere bookings.manage. Incluye listingId, vehicleType, driver con displayName, vehiclePlate y completedVisits global agregado. Solo confirmed incluye driver.phone si existe. Sin perfil aparece «Conductor sin nombre». payments contiene kind, status, amountCents y submittedAt, sin comprobante. Conflictos 409 booking_state, payment_state o listing_incomplete requieren actualizar la vista.
+- `GET /v1/organizations/:orgId/earnings?from=…&to=…` requiere bookings.manage. ISO con zona, inicio inclusivo y fin exclusivo, máximo 366 días. Por moneda, accepted suma por decided_at, submitted y pending son saldos actuales. Cada grupo devuelve count y amountCents como cadena para el importe. byListing y byDay desglosan lo aceptado por publicación y día local. demo repite la estructura sin mezclarse con los importes reales.

@@ -72,3 +72,7 @@ El trigger `app.market_event` escribe en auditoría y outbox en la misma transac
 Los pagos iniciales y por exceso comparten los tipos de evento. Para consultar el estado actual de cada concepto se usa el detalle autorizado de la reserva.
 
 Al materializar el vencimiento, `booking.expired` añade `"actor": "system"` al payload y a `audit_log.data`. El UUID nulo convencional `00000000-0000-0000-0000-000000000000` identifica al sistema en `actor_user_id` (columna obligatoria). La lectura proyecta el estado sin emitir eventos. La siguiente reserva exitosa en la instalación guarda la transición y emite el evento una vez.
+
+## Fotos de publicaciones
+
+El trigger market_event registra listing.photo_added al agregar o reemplazar y listing.photo_removed al quitar. Auditoría con entidad listing y datos vacíos. El evento contiene solo listingId y demo. No se emiten imágenes, nombres, placas ni teléfonos.

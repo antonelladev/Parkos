@@ -243,6 +243,9 @@ importers:
       '@parkos/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@parkos/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@supabase/supabase-js':
         specifier: 2.105.3
         version: 2.105.3

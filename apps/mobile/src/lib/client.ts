@@ -41,6 +41,10 @@ export function affordable(value: string, max: string) {
 }
 const errors: Record<string, string> = {
   ...c.driverErrors,
+  profile_required:
+    'Antes de reservar, dinos tu nombre y tu placa. El dueño los ve para saber quién llega.',
+  listing_incomplete: 'Falta completar: horarios, plazas o precio.',
+  payment_state: 'Ese pago ya se decidió.',
   too_far: 'Estás a más de 200 m del lugar. Acércate y vuelve a intentar.',
   low_accuracy:
     'El GPS no es preciso todavía. Sal al aire libre y espera unos segundos.',
@@ -78,7 +82,9 @@ export async function request<T>(
   from?: Date,
 ) {
   const res = await fetch(
-    process.env.EXPO_PUBLIC_API_URL + '/v1/marketplace/' + path,
+    process.env.EXPO_PUBLIC_API_URL +
+      '/v1/' +
+      (path.startsWith('/') ? path.slice(1) : 'marketplace/' + path),
     {
       method: body === undefined ? 'GET' : method,
       headers: {
@@ -94,10 +100,15 @@ export async function request<T>(
   });
   const data = await res.json();
   if (!res.ok)
-    throw Error(
-      res.status === 413
-        ? 'La imagen es demasiado grande.'
-        : translate(c.apiError.parse(data).error.code, from),
+    throw Object.assign(
+      Error(
+        res.status === 413
+          ? 'La imagen es demasiado grande.'
+          : path.startsWith('/') && data.error?.code === 'booking_state'
+            ? 'Esa solicitud ya no está vigente.'
+            : translate(c.apiError.parse(data).error.code, from),
+      ),
+      { code: data.error?.code },
     );
   const parsed = schema.safeParse(data);
   if (!parsed.success) throw Error('Respuesta inesperada del servidor.');

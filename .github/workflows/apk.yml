@@ -16,6 +16,7 @@ on:
       - apps/mobile/**
       - packages/**
       - pnpm-lock.yaml
+      - pnpm-workspace.yaml
       - .github/workflows/apk.yml
 
 permissions:

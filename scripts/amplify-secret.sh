@@ -10,4 +10,8 @@ printf 'postgresql://parkos_api.dnpcyabskvdjftzrrudm:%s@aws-1-sa-east-1.pooler.s
 printf "alter role parkos_api password '%s';" "$clave" | pbcopy
 open 'https://supabase.com/dashboard/project/dnpcyabskvdjftzrrudm/sql/new'
 echo
-echo 'Listo en AWS. En la página de Supabase que se abrió: pega (Cmd+V) y pulsa Run.'
+echo 'En la página de Supabase que se abrió: pega (Cmd+V) y pulsa Run.'
+read -r -p 'Cuando Supabase diga Success, vuelve aquí y pulsa Enter. '
+printf '' | pbcopy
+cd ../..
+aws amplifygen3 deploy --filter apps/web -e production

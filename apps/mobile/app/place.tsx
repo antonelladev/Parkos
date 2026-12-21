@@ -1,3 +1,4 @@
+import { Profile, Photo } from '../src/Mode';
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import MapView, { Circle } from 'react-native-maps';
@@ -22,6 +23,7 @@ import {
 } from '../src/search';
 import { attempt, period, request, money } from '../src/lib/client';
 export default function Place() {
+  const [needs, show] = useState(false);
   const p = useLocalSearchParams<
     Filters & { id: string; latitude: string; longitude: string }
   >();
@@ -41,15 +43,23 @@ export default function Place() {
     task = useTask(),
     t = useColors();
   async function reserve() {
-    const saved = await request(
-      token,
-      'bookings',
-      driverResult,
-      { ...period(q.start, q.minutes), listingId: p.id },
-      'POST',
-      key,
-    );
-    router.replace({ pathname: '/pass', params: { id: saved.id, sent: '1' } });
+    try {
+      const saved = await request(
+        token,
+        'bookings',
+        driverResult,
+        { ...period(q.start, q.minutes), listingId: p.id },
+        'POST',
+        key,
+      );
+      router.replace({
+        pathname: '/pass',
+        params: { id: saved.id, sent: '1' },
+      });
+    } catch (e) {
+      if ((e as { code?: string }).code === 'profile_required') show(true);
+      else throw e;
+    }
   }
   return (
     <Page
@@ -83,6 +93,9 @@ export default function Place() {
         <>
           <T size={20}>{r.title}</T>
           <T>{info(r)}</T>
+          {r.photos.map((i) => (
+            <Photo key={i} path={'listings/' + r.id + '/photos/' + i} />
+          ))}
           <T>Zona aproximada</T>
           <MapView
             style={{ height: 200, borderRadius: 16 }}
@@ -107,6 +120,9 @@ export default function Place() {
         </>
       )}
       {task.feedback}
+      {needs && (
+        <Profile close={() => show(false)} retry={() => task.run(reserve)} />
+      )}
       {editing && (
         <FiltersSheet
           q={q}

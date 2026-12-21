@@ -1,3 +1,4 @@
+import { ModeCard, ProfileButton } from '../../src/Mode';
 import Constants from 'expo-constants';
 import { auth } from '../../src/auth';
 import { Page, T, Button, useTask, useSession } from '../../src/ui';
@@ -13,6 +14,8 @@ export default function Account() {
         al dueño.
       </T>
       <T size={14}>Versión {Constants.expoConfig?.version ?? '1.0.0'}</T>
+      <ProfileButton />
+      <ModeCard />
       {task.feedback}
       <Button
         label="Cerrar sesión"

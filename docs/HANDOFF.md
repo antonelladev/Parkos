@@ -1,5 +1,7 @@
 # HANDOFF — M-L3 · codex/M-L3-owner-app
 
+Prueba en Android (Expo Go, 2026-12-20): la propietaria publicó un espacio real desde el modo dueño (ubicación, 1 foto, horarios, precio y QR) y vio en Solicitudes la solicitud del conductor DEMO con nombre y placa; dijo que se ve bien. Sin probar en teléfono: decisión de comprobantes, Ganancias con datos y TalkBack. Nota: `market-demo.mjs --request` pide 2 h desde la próxima media hora y falla con `booking_unavailable` fuera del horario publicado.
+
 ## Decisiones del 20 de diciembre
 
 - Excepción acotada a AGENTS.md. driver_profiles es global como idempotency_keys. Solo el titular lee y escribe su perfil vía API. El dueño recibe una proyección de su reserva y completedVisits cuenta salidas del conductor en cualquier organización sin revelar filas, identificadores ni otros datos externos.

@@ -13,11 +13,6 @@ const paint = [
   '#5b6672',
   '#e3b341',
 ];
-const times = [
-  ['1 hora', 5],
-  ['3 horas', 15],
-  ['Todo el día', 30],
-] as const;
 const name = (i: number) =>
   rows[Math.floor(i / columns)]! + (1 + (i % columns));
 
@@ -55,15 +50,45 @@ function Car({ color }: { color: string }) {
 
 export function Lot() {
   const [busy, setBusy] = useState(taken);
-  const [picked, pick] = useState<number>();
-  const [time, choose] = useState(0);
   const [visible, show] = useState(columns);
   const [playing, play] = useState(false);
-  const panel = useRef<HTMLDialogElement>(null);
-  const shown = useRef(0);
   const area = useRef<HTMLElement>(null);
   const chosen = useRef<number>(undefined);
-  chosen.current = picked;
+
+  function toggle(i: number) {
+    setBusy((old) => {
+      const next = new Set(old);
+      if (!next.delete(i)) next.add(i);
+      return next;
+    });
+  }
+  /** El auto llega por el pasillo desde la izquierda y dobla hacia la plaza. */
+  function drive(i: number) {
+    const bay = area.current?.querySelector<HTMLElement>(`[data-spot="${i}"]`);
+    if (!bay || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const row = Math.floor(i / columns);
+    if (row === 2) return; // La fila C entra de frente, por la transición de CSS.
+    const lane = bay.parentElement!.parentElement!.querySelector('.count')!;
+    const box = bay.getBoundingClientRect();
+    const aisle = lane.getBoundingClientRect();
+    const y = Math.abs(
+      aisle.top + aisle.height / 2 - (box.top + box.height / 2),
+    );
+    const side = row === 0 ? 1 : -1; // La fila B está girada 180 grados.
+    const at = (x: number, down: number, turn: number) =>
+      `translate(${-side * x}px, ${down}px) rotate(${side * turn}deg)`;
+    const start = box.right + box.height / 2;
+    bay.querySelector('svg')!.animate(
+      [
+        { transform: at(start, y, 90), easing: 'linear' },
+        { transform: at(box.width * 0.9, y, 90), offset: 0.5 },
+        { transform: at(box.width * 0.22, y * 0.82, 48), offset: 0.66 },
+        { transform: at(0, y * 0.5, 6), offset: 0.8 },
+        { transform: 'none', easing: 'ease-out' },
+      ],
+      { duration: 1500 + start * 0.9, easing: 'linear' },
+    );
+  }
 
   useEffect(() => {
     const narrow = matchMedia('(max-width: 47.99rem)');
@@ -86,11 +111,7 @@ export function Lot() {
         Math.floor(Math.random() * rows.length) * columns +
         Math.floor(Math.random() * visible);
       if (spot === chosen.current) return;
-      setBusy((old) => {
-        const next = new Set(old);
-        if (!next.delete(spot)) next.add(spot);
-        return next;
-      });
+      toggle(spot);
     }, 2600);
     return () => {
       observer.disconnect();
@@ -101,25 +122,6 @@ export function Lot() {
   let free = 0;
   for (let i = 0; i < rows.length * columns; i++)
     if (i % columns < visible && !busy.has(i)) free++;
-  // Al cerrar se conserva la última plaza para que el texto no salte.
-  const last = picked ?? shown.current;
-  const open = !busy.has(last);
-  let near: number | undefined;
-  const far = (i: number) =>
-    Math.abs((i % columns) - (last % columns)) +
-    3 * Math.abs(Math.floor(i / columns) - Math.floor(last / columns));
-  for (let i = 0; i < rows.length * columns; i++)
-    if (
-      i % columns < visible &&
-      !busy.has(i) &&
-      (near === undefined || far(i) < far(near))
-    )
-      near = i;
-  function select(i: number) {
-    shown.current = i;
-    pick(i);
-    if (!panel.current?.open) panel.current?.showModal();
-  }
 
   return (
     <section className="lot" aria-labelledby="lot-title" ref={area}>
@@ -150,9 +152,13 @@ export function Lot() {
                   key={c}
                   type="button"
                   className={full ? 'bay full' : 'bay'}
-                  aria-pressed={picked === i}
+                  data-spot={i}
                   aria-label={`Plaza ${name(i)}, ${full ? 'ocupada' : 'libre'}`}
-                  onClick={() => select(i)}
+                  onClick={() => {
+                    chosen.current = i;
+                    if (!full) drive(i);
+                    toggle(i);
+                  }}
                 >
                   <i className="led" />
                   <Car color={paint[(i * 7) % paint.length]!} />
@@ -167,8 +173,8 @@ export function Lot() {
         <div>
           <h2 id="lot-title">Elige tu lugar</h2>
           <p>
-            Verde está libre, rojo está ocupado. Toca una plaza para ver cómo se
-            reserva.
+            Verde está libre, rojo está ocupado. Toca una plaza verde y un auto
+            irá a estacionarse ahí.
           </p>
           <p className="note">
             Ejemplo con datos simulados.{' '}
@@ -178,85 +184,6 @@ export function Lot() {
           </p>
         </div>
       </div>
-      <dialog
-        ref={panel}
-        className="pick"
-        aria-labelledby="pick-title"
-        onClose={() => pick(undefined)}
-        onClick={(e) => e.target === e.currentTarget && panel.current?.close()}
-      >
-        <div>
-          <header aria-live="polite">
-            <h3 id="pick-title">
-              Plaza {name(last)}
-              <span className={open ? 'state' : 'state full'}>
-                {open ? 'Libre' : 'Ocupada'}
-              </span>
-            </h3>
-            <button
-              type="button"
-              className="close"
-              aria-label="Cerrar"
-              onClick={() => panel.current?.close()}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="20"
-                height="20"
-                aria-hidden="true"
-              >
-                <path
-                  d="m6 6 12 12M18 6 6 18"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-              </svg>
-            </button>
-          </header>
-          {open ? (
-            <>
-              <p>¿Cuánto tiempo la necesitas?</p>
-              <div className="times" role="group" aria-label="Tiempo">
-                {times.map(([label, price], i) => (
-                  <button
-                    key={label}
-                    type="button"
-                    aria-pressed={time === i}
-                    onClick={() => choose(i)}
-                  >
-                    {label}
-                    <strong>Bs {price}</strong>
-                  </button>
-                ))}
-              </div>
-              <ol>
-                <li>Eliges el tiempo y envías la reserva.</li>
-                <li>El dueño confirma y recibes la dirección exacta.</li>
-                <li>Pagas con su QR y marcas tu entrada y salida.</li>
-              </ol>
-              <a className="cta" href="/registro">
-                Crear cuenta y reservar · Bs {times[time]![1]}
-              </a>
-            </>
-          ) : (
-            <>
-              <p>
-                Hay un auto en esta plaza, así que no se puede reservar ahora.
-              </p>
-              {near !== undefined && (
-                <button
-                  type="button"
-                  className="cta"
-                  onClick={() => select(near)}
-                >
-                  Ver la {name(near)}, que está libre
-                </button>
-              )}
-            </>
-          )}
-          <p className="note">Ejemplo con plazas y precios simulados.</p>
-        </div>
-      </dialog>
     </section>
   );
 }

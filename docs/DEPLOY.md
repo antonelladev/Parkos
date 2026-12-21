@@ -15,7 +15,7 @@ Límites: la base se pausa tras 7 días sin uso (se reactiva desde Supabase). El
 ## Pasos de la propietaria (una sola vez)
 
 1. En la terminal, desde la carpeta del repo: `bash scripts/amplify-secret.sh`. Crea la contraseña de la base, la guarda como secreto en AWS y abre Supabase. Allí pegar (Cmd+V) y pulsar **Run**; después volver a la terminal y pulsar Enter para publicar de nuevo. La contraseña no se muestra ni se guarda en el disco.
-2. **Supabase → Authentication → Sign In / Providers → Email**: desactivar "Confirm email" (la demo usa correos ficticios).
+2. **Supabase → Authentication → Sign In / Providers**: en la sección **User Signups**, apagar "Confirm email" (la demo usa correos ficticios) y guardar. El proveedor **Email**, más abajo, debe quedar encendido: sin él nadie puede entrar ni crear cuenta.
 3. **Supabase → Authentication → URL Configuration → Site URL**: `https://parkos.antonella.cloud`.
 4. **Supabase → Project Settings → Data API**: desactivar la API de datos (segunda capa; la política `api_only` ya cierra las tablas).
 

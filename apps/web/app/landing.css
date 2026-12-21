@@ -266,15 +266,11 @@
 .bay.full b {
   opacity: 0;
 }
-.bay:is(:hover, [aria-pressed='true']) {
+.bay:hover {
   background-color: rgb(46 224 138 / 0.16);
 }
-.bay.full:is(:hover, [aria-pressed='true']) {
+.bay.full:hover {
   background-color: rgb(255 77 66 / 0.14);
-}
-.bay[aria-pressed='true'] {
-  outline: 2px solid var(--paper);
-  outline-offset: -4px;
 }
 .landing .bay:focus-visible {
   outline: 3px solid var(--focus-ring);
@@ -283,7 +279,8 @@
 }
 .landing .count {
   grid-row: 2;
-  z-index: 3;
+  /* Los autos pasan por encima del cartel. */
+  z-index: 2;
   place-self: center end;
   margin-right: max(2.5rem, calc((100% - 76rem) / 2 + 1.5rem));
   display: flex;
@@ -335,104 +332,6 @@
   text-underline-offset: 3px;
   color: var(--text);
   cursor: pointer;
-}
-dialog.pick {
-  margin: auto;
-  width: min(27rem, calc(100% - 2rem));
-  max-height: calc(100dvh - 2rem);
-  overflow: auto;
-  padding: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: 1rem;
-  background: var(--bg);
-  color: var(--text);
-}
-dialog.pick::backdrop {
-  background: rgb(4 6 9 / 0.65);
-}
-dialog.pick[open] {
-  animation: rise 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(1rem);
-  }
-}
-.pick > div {
-  display: grid;
-  gap: 1.1rem;
-  padding: 1.5rem;
-}
-.landing .pick header {
-  position: static;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0;
-}
-.pick h3 {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0;
-  font-size: 1.5rem;
-}
-.state {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font: 600 0.9rem var(--font-sans);
-}
-.state:before {
-  content: '';
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
-  background: var(--free);
-}
-.state.full:before {
-  background: var(--busy);
-}
-.close {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: -0.5rem -0.6rem -0.5rem 0;
-  cursor: pointer;
-}
-.pick ol {
-  display: grid;
-  gap: 0.4rem;
-  padding-left: 1.2rem;
-  list-style: decimal;
-  color: var(--text-muted);
-}
-.pick .cta {
-  width: 100%;
-  cursor: pointer;
-}
-.times {
-  display: flex;
-  gap: 0.5rem;
-}
-.times button {
-  flex: 1;
-  display: grid;
-  gap: 0.15rem;
-  padding: 0.6rem 0.4rem;
-  font-size: 0.95rem;
-  min-height: 44px;
-  border: 1px solid var(--border-strong);
-  border-radius: 0.5rem;
-  background: var(--surface);
-  cursor: pointer;
-}
-.times button[aria-pressed='true'] {
-  background: var(--text);
-  color: var(--bg);
-  border-color: var(--text);
 }
 @media (max-width: 47.99rem) {
   .bays {

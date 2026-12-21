@@ -12,7 +12,7 @@ export const weekdays = [
   'Viernes',
   'Sábado',
 ];
-/** Acepta lo que copia Google Maps: «-16.5, -68.15». */
+/** Acepta lo que copia Google Maps: «-17.7833, -63.1821». */
 export function parseLocation(value: string) {
   const match = /^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/.exec(value);
   if (!match) return null;

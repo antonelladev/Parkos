@@ -6,6 +6,7 @@ import {
   ScrollView,
   Pressable,
   Linking,
+  StyleSheet,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import * as store from 'expo-secure-store';
@@ -36,7 +37,7 @@ import {
   type Listing,
 } from '../../src/lib/owner';
 import { vehicles } from '../../src/search';
-import { locate } from '../../src/location';
+import { home, locate } from '../../src/location';
 
 const sections = [
   'Ubicación',
@@ -63,8 +64,8 @@ function draft(l?: Listing) {
     title: l?.title ?? '',
     address: l?.address ?? '',
     description: l?.description ?? '',
-    lat: l?.lat ?? -16.5,
-    lng: l?.lng ?? -68.15,
+    lat: l?.lat ?? home.latitude,
+    lng: l?.lng ?? home.longitude,
     photos: (l?.photos ?? []).map((v) => String(v)),
     qr: '',
     vehicleType: l?.vehicleType ?? 'car',
@@ -125,6 +126,9 @@ function Inventory({ storage }: { storage: string }) {
     if (!org) return;
     const data = await store.getItemAsync(storage);
     const pending = data ? JSON.parse(data) : undefined;
+    // Sin dirección, el punto guardado es solo donde quedó el mapa.
+    if (pending && !pending.id && !pending.address)
+      Object.assign(pending, { lat: home.latitude, lng: home.longitude });
     remember(pending);
     if (pending?.begin) {
       delete pending.begin;
@@ -486,6 +490,7 @@ function Wizard({
   const first = d.windows[0] ?? { startsAt: '08:00', endsAt: '18:00' };
   return (
     <Page
+      fixed={step === 0}
       footer={
         <View style={{ flex: 1, gap: 4 }}>
           {task.busy && <T>{progress || 'Guardando…'}</T>}
@@ -547,28 +552,47 @@ function Wizard({
       {task.feedback}
       {step === 0 && (
         <>
-          <View>
+          <Field
+            label="Dirección"
+            value={d.address}
+            set={(address) => change({ address })}
+          />
+          <Button
+            label="Usar mi ubicación"
+            disabled={task.busy}
+            on={() =>
+              task.run(async () => {
+                const p = await locate();
+                if (!p)
+                  throw Error(
+                    'Permite la ubicación de Parkos en los ajustes del teléfono.',
+                  );
+                map.current?.jumpTo({ center: [p.longitude, p.latitude] });
+                change({ lat: p.latitude, lng: p.longitude });
+              })
+            }
+          />
+          <View style={{ flex: 1, justifyContent: 'center' }}>
             <ParkMap
               camera={map}
-              style={{ height: 270 }}
+              style={StyleSheet.absoluteFill}
               center={{ latitude: d.lat, longitude: d.lng }}
               delta={0.007}
               moved={(p) => change({ lat: p.latitude, lng: p.longitude })}
             />
             <View
               pointerEvents="none"
-              style={{ position: 'absolute', alignSelf: 'center', top: 116 }}
-            >
-              <T size={30} color={t.primary}>
-                ⊕
-              </T>
-            </View>
+              accessible={false}
+              style={{
+                alignSelf: 'center',
+                width: 28,
+                height: 28,
+                borderRadius: 14,
+                borderWidth: 4,
+                borderColor: t.primary,
+              }}
+            />
           </View>
-          <Field
-            label="Dirección"
-            value={d.address}
-            set={(address) => change({ address })}
-          />
           <T>
             Los conductores solo ven la zona aproximada hasta que confirmas su
             reserva.

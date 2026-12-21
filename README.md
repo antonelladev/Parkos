@@ -47,9 +47,9 @@ Parkos conecta a quien busca estacionamiento con quien tiene espacio, y le da al
 
 ### Elige tu lugar
 
-Al tocar una plaza se ve si está libre, el precio según el tiempo y cómo se reserva.
+Vista aérea interactiva de la portada: verde está libre, rojo está ocupado. Al tocar una plaza verde, un auto llega y se estaciona.
 
-<img src="docs/img/plazas.webp" alt="Vista aérea de un parqueo con el detalle de la plaza B5 abierto" width="100%">
+<img src="docs/img/plazas.webp" alt="Vista aérea de un parqueo con plazas libres y ocupadas" width="100%">
 
 ### Consola del operador
 

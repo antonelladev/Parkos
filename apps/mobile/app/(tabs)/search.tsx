@@ -21,19 +21,14 @@ import {
 } from '../../src/search';
 import { money } from '../../src/lib/client';
 import { ParkMap } from '../../src/ParkMap';
-import { locate } from '../../src/location';
+import { home, locate } from '../../src/location';
 import { theme } from '../../src/theme';
-const [latitude, longitude] = (
-  process.env.EXPO_PUBLIC_DEFAULT_CENTER || '-16.5,-68.15'
-)
-  .split(',')
-  .map(Number);
 export default function Search() {
   const t = useColors(),
     map = useRef<CameraRef>(null),
     [q, set] = useState(defaults),
     [filters, show] = useState(false);
-  const [point, center] = useState({ latitude, longitude }),
+  const [point, center] = useState(home),
     [fallback, warn] = useState(false),
     [id, pick] = useState('');
   const { rows, error, retry } = useResults(q, point),

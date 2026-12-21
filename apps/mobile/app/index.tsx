@@ -1,39 +1,30 @@
-import { useState } from 'react';
-import { auth } from '../src/auth';
-import { Page, T, Field, Button, useTask } from '../src/ui';
-export default function Access() {
-  const [email, setEmail] = useState(''),
-    [password, setPassword] = useState(''),
-    [notice, setNotice] = useState(''),
-    task = useTask();
-  async function login(create = false) {
-    const { data, error } = await (create
-      ? auth.signUp({ email: email.trim(), password })
-      : auth.signInWithPassword({ email: email.trim(), password }));
-    if (error?.name === 'AuthRetryableFetchError')
-      throw Error('Sin conexión. Revisa tus datos o Wi-Fi.');
-    if (error) throw Error('Revisa tu correo, contraseña y conexión.');
-    setPassword('');
-    if (!data.session) setNotice('Confirma tu correo para ingresar.');
-  }
+import { router } from 'expo-router';
+import { Image, View } from 'react-native';
+import icon from '../assets/icon.png';
+import { Button, Page, T, useColors } from '../src/ui';
+
+export default function Welcome() {
+  const t = useColors();
   return (
     <Page>
-      <T size={30}>Parkos</T>
-      <Field label="Correo" value={email} set={setEmail} />
-      <Field label="Contraseña" value={password} set={setPassword} secret />
-      {task.feedback}
-      {!!notice && <T>{notice}</T>}
+      <View style={{ gap: 16, paddingTop: 96, paddingBottom: 32 }}>
+        <Image
+          source={icon}
+          accessibilityIgnoresInvertColors
+          accessible={false}
+          style={{ width: 72, height: 72, borderRadius: 16 }}
+        />
+        <T size={40}>Parkos</T>
+        <T size={18} color={t['text-muted']}>
+          Encuentra dónde estacionar o alquila tu espacio.
+        </T>
+      </View>
       <Button
         primary
-        disabled={task.busy}
-        label="Iniciar sesión"
-        on={() => task.run(() => login())}
-      />
-      <Button
-        disabled={task.busy}
         label="Crear cuenta"
-        on={() => task.run(() => login(true))}
+        on={() => router.push('/registro')}
       />
+      <Button label="Ya tengo cuenta" on={() => router.push('/login')} />
     </Page>
   );
 }

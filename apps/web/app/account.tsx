@@ -1,5 +1,6 @@
 'use client';
 import { createBrowserClient } from '@supabase/ssr';
+import { authMessage } from '@parkos/contracts';
 import { Alert, Button, Field } from '@parkos/ui';
 import { useEffect, useState } from 'react';
 import { destination } from '../lib/destination';
@@ -54,13 +55,9 @@ export function Account({
             return;
           }
           setError(
-            login
-              ? 'No pudimos iniciar sesión. Revisa el correo y la contraseña.'
-              : result.error?.code === 'weak_password'
-                ? 'Elige una contraseña más segura.'
-                : result.error
-                  ? 'No pudimos crear la cuenta. Revisa los datos e inténtalo más tarde.'
-                  : 'Revisa tu correo para confirmar la cuenta.',
+            result.error || login
+              ? authMessage(result.error?.code, !login)
+              : 'Revisa tu correo para confirmar la cuenta.',
           );
         } catch {
           setError('No pudimos conectar. Vuelve a intentarlo.');

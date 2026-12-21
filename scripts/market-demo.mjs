@@ -12,13 +12,14 @@ import { spawnSync } from 'node:child_process';
 import { parseEnv } from 'node:util';
 import assert from 'node:assert/strict';
 
-const API = process.env.PARKOS_API_URL || 'http://127.0.0.1:3001';
+const API = process.env.PARKOS_API_URL || 'http://127.0.0.1:3013';
 assert.ok(
   ['127.0.0.1', 'localhost'].includes(new URL(API).hostname),
   'Solo contra el API local',
 );
 const AUTH = 'http://127.0.0.1:54321/auth/v1';
 const status = spawnSync('supabase', ['status', '-o', 'env'], {
+  env: { ...process.env, SUPABASE_TELEMETRY_DISABLED: '1' },
   encoding: 'utf8',
 });
 if (status.status !== 0)
@@ -29,6 +30,7 @@ function client(token) {
   return async (method, path, body, expected, key = crypto.randomUUID()) => {
     const res = await fetch(API + path, {
       method,
+      redirect: 'error',
       headers: {
         authorization: 'Bearer ' + token,
         ...(method === 'GET' ? {} : { 'idempotency-key': key }),
@@ -46,10 +48,14 @@ function client(token) {
   };
 }
 
+const requestIndex = process.argv.indexOf('--request');
+const driver = requestIndex >= 0 || process.argv.includes('--driver-profile');
 const approve = process.argv.includes('--approve');
+assert.ok(!(driver && approve), 'Elige una operación DEMO');
 const near = process.argv.indexOf('--near');
 const center = process.argv[near + 1]?.split(',').map(Number);
 if (
+  !driver &&
   !approve &&
   (near < 0 ||
     center?.length !== 2 ||
@@ -79,26 +85,71 @@ function readOwner() {
   );
   return JSON.parse(readFileSync(join(folder, name), 'utf8'));
 }
-const state = approve
-  ? readOwner()
-  : {
-      email: 'demo-market-' + crypto.randomUUID() + '@example.com',
-      password: crypto.randomUUID(),
-      ids: [],
-    };
+const driverFile = join(folder, 'driver.json');
+const saved = driver && readdirSync(folder).includes('driver.json');
+const state = saved
+  ? JSON.parse(readFileSync(driverFile, 'utf8'))
+  : approve
+    ? readOwner()
+    : {
+        email: 'demo-market-' + crypto.randomUUID() + '@example.com',
+        password: crypto.randomUUID(),
+        ids: [],
+      };
 const res = await fetch(
-  AUTH + (approve ? '/token?grant_type=password' : '/signup'),
+  AUTH + (approve || saved ? '/token?grant_type=password' : '/signup'),
   {
     method: 'POST',
     headers: { apikey, 'content-type': 'application/json' },
     body: JSON.stringify({ email: state.email, password: state.password }),
   },
 );
-const { access_token } = await res.json();
+const { access_token, user } = await res.json();
 assert.ok(access_token, 'Sin sesión de dueño local');
 const call = client(access_token);
 const root = '/v1/organizations';
-if (approve) {
+if (driver) {
+  if (!saved)
+    writeFileSync(driverFile, JSON.stringify(state), {
+      mode: 0o600,
+      flag: 'wx',
+    });
+  const admin = env.SERVICE_ROLE_KEY;
+  assert.ok(admin);
+  const update = await fetch(AUTH + '/admin/users/' + user.id, {
+    method: 'PUT',
+    headers: {
+      apikey: admin,
+      authorization: 'Bearer ' + admin,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ app_metadata: { parkos_demo: true } }),
+  });
+  assert.ok(update.ok);
+  await call(
+    'PUT',
+    '/v1/marketplace/profile',
+    { displayName: 'Conductor DEMO', vehiclePlate: 'DEMO-123' },
+    201,
+  );
+  if (requestIndex >= 0) {
+    const listingId = process.argv[requestIndex + 1];
+    assert.ok(listingId);
+    const start = (Math.floor(Date.now() / 1800000) + 1) * 1800000;
+    const booking = await call(
+      'POST',
+      '/v1/marketplace/bookings',
+      {
+        listingId,
+        from: new Date(start).toISOString(),
+        to: new Date(start + 7200000).toISOString(),
+      },
+      201,
+    );
+    assert.equal(booking.demo, true);
+    console.log('Solicitud DEMO', booking.id);
+  }
+} else if (approve) {
   const base = root + '/' + state.org + '/bookings';
   let count = 0;
   async function* pages() {

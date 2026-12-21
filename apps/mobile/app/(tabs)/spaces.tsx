@@ -6,6 +6,7 @@ import {
   ScrollView,
   Pressable,
   Linking,
+  StyleSheet,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import * as store from 'expo-secure-store';
@@ -489,6 +490,7 @@ function Wizard({
   const first = d.windows[0] ?? { startsAt: '08:00', endsAt: '18:00' };
   return (
     <Page
+      fixed={step === 0}
       footer={
         <View style={{ flex: 1, gap: 4 }}>
           {task.busy && <T>{progress || 'Guardando…'}</T>}
@@ -550,23 +552,11 @@ function Wizard({
       {task.feedback}
       {step === 0 && (
         <>
-          <View>
-            <ParkMap
-              camera={map}
-              style={{ height: 270 }}
-              center={{ latitude: d.lat, longitude: d.lng }}
-              delta={0.007}
-              moved={(p) => change({ lat: p.latitude, lng: p.longitude })}
-            />
-            <View
-              pointerEvents="none"
-              style={{ position: 'absolute', alignSelf: 'center', top: 116 }}
-            >
-              <T size={30} color={t.primary}>
-                ⊕
-              </T>
-            </View>
-          </View>
+          <Field
+            label="Dirección"
+            value={d.address}
+            set={(address) => change({ address })}
+          />
           <Button
             label="Usar mi ubicación"
             disabled={task.busy}
@@ -582,11 +572,27 @@ function Wizard({
               })
             }
           />
-          <Field
-            label="Dirección"
-            value={d.address}
-            set={(address) => change({ address })}
-          />
+          <View style={{ flex: 1, justifyContent: 'center' }}>
+            <ParkMap
+              camera={map}
+              style={StyleSheet.absoluteFill}
+              center={{ latitude: d.lat, longitude: d.lng }}
+              delta={0.007}
+              moved={(p) => change({ lat: p.latitude, lng: p.longitude })}
+            />
+            <View
+              pointerEvents="none"
+              accessible={false}
+              style={{
+                alignSelf: 'center',
+                width: 28,
+                height: 28,
+                borderRadius: 14,
+                borderWidth: 4,
+                borderColor: t.primary,
+              }}
+            />
+          </View>
           <T>
             Los conductores solo ven la zona aproximada hasta que confirmas su
             reserva.

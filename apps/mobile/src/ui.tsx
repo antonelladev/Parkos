@@ -162,21 +162,28 @@ export function Page({
   children,
   footer,
   refresh,
+  fixed = false,
 }: {
   children: ReactNode;
   footer?: ReactNode;
   refresh?: React.ReactElement<import('react-native').RefreshControlProps>;
+  /** Sin desplazamiento, para que un mapa reciba todos los gestos. */
+  fixed?: boolean;
 }) {
   const t = useColors();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView
-        refreshControl={refresh}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: 16, gap: 16 }}
-      >
-        {children}
-      </ScrollView>
+      {fixed ? (
+        <View style={{ flex: 1, padding: 16, gap: 16 }}>{children}</View>
+      ) : (
+        <ScrollView
+          refreshControl={refresh}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ padding: 16, gap: 16 }}
+        >
+          {children}
+        </ScrollView>
+      )}
       {footer && (
         <View
           style={{

@@ -97,6 +97,7 @@ export default function Place() {
           ))}
           <T>Zona aproximada</T>
           <ParkMap
+            still
             style={{ height: 200, borderRadius: 16, overflow: 'hidden' }}
             center={coords(r)}
             delta={0.009}

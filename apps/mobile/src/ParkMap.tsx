@@ -22,6 +22,7 @@ export function ParkMap({
   user,
   camera,
   moved,
+  still = false,
   style,
   children,
 }: {
@@ -31,6 +32,8 @@ export function ParkMap({
   user?: boolean;
   camera?: Ref<CameraRef>;
   moved?: (p: Point) => void;
+  /** Dentro de una página que se desplaza: arrastrar mueve la página, no el mapa. */
+  still?: boolean;
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
 }) {
@@ -39,12 +42,14 @@ export function ParkMap({
     <Map
       style={style}
       mapStyle={styles + (t === theme.dark ? 'dark' : 'positron')}
+      dragPan={!still}
       touchRotate={false}
       touchPitch={false}
       compass={false}
       logo={false}
-      // La vista «texture» respeta las esquinas y las hojas que la cubren.
-      androidView="texture"
+      // «texture» respeta las esquinas y las hojas que la cubren; para elegir un
+      // punto importa más la fluidez de «surface».
+      androidView={moved ? 'surface' : 'texture'}
       onRegionDidChange={(e) => {
         const { userInteraction, center: at } = e.nativeEvent;
         if (userInteraction) moved?.({ longitude: at[0], latitude: at[1] });

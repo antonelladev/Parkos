@@ -59,6 +59,8 @@ export function Lot() {
   const [time, choose] = useState(0);
   const [visible, show] = useState(columns);
   const [playing, play] = useState(false);
+  const panel = useRef<HTMLDialogElement>(null);
+  const shown = useRef(0);
   const area = useRef<HTMLElement>(null);
   const chosen = useRef<number>(undefined);
   chosen.current = picked;
@@ -99,7 +101,25 @@ export function Lot() {
   let free = 0;
   for (let i = 0; i < rows.length * columns; i++)
     if (i % columns < visible && !busy.has(i)) free++;
-  const open = picked !== undefined && !busy.has(picked);
+  // Al cerrar se conserva la última plaza para que el texto no salte.
+  const last = picked ?? shown.current;
+  const open = !busy.has(last);
+  let near: number | undefined;
+  const far = (i: number) =>
+    Math.abs((i % columns) - (last % columns)) +
+    3 * Math.abs(Math.floor(i / columns) - Math.floor(last / columns));
+  for (let i = 0; i < rows.length * columns; i++)
+    if (
+      i % columns < visible &&
+      !busy.has(i) &&
+      (near === undefined || far(i) < far(near))
+    )
+      near = i;
+  function select(i: number) {
+    shown.current = i;
+    pick(i);
+    if (!panel.current?.open) panel.current?.showModal();
+  }
 
   return (
     <section className="lot" aria-labelledby="lot-title" ref={area}>
@@ -132,7 +152,7 @@ export function Lot() {
                   className={full ? 'bay full' : 'bay'}
                   aria-pressed={picked === i}
                   aria-label={`Plaza ${name(i)}, ${full ? 'ocupada' : 'libre'}`}
-                  onClick={() => pick(i)}
+                  onClick={() => select(i)}
                 >
                   <i className="led" />
                   <Car color={paint[(i * 7) % paint.length]!} />
@@ -157,25 +177,47 @@ export function Lot() {
             </button>
           </p>
         </div>
-        <div className="pick">
-          <div aria-live="polite">
-            <h3>
-              {picked === undefined
-                ? 'Toca una plaza verde'
-                : `Plaza ${name(picked)}`}
+      </div>
+      <dialog
+        ref={panel}
+        className="pick"
+        aria-labelledby="pick-title"
+        onClose={() => pick(undefined)}
+        onClick={(e) => e.target === e.currentTarget && panel.current?.close()}
+      >
+        <div>
+          <header aria-live="polite">
+            <h3 id="pick-title">
+              Plaza {name(last)}
+              <span className={open ? 'state' : 'state full'}>
+                {open ? 'Libre' : 'Ocupada'}
+              </span>
             </h3>
-            <p>
-              {picked === undefined
-                ? 'Verás el precio según el tiempo que necesites.'
-                : open
-                  ? 'Libre en este momento.'
-                  : 'Ocupada. Elige una con luz verde.'}
-            </p>
-          </div>
-          {open && (
+            <button
+              type="button"
+              className="close"
+              aria-label="Cerrar"
+              onClick={() => panel.current?.close()}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                aria-hidden="true"
+              >
+                <path
+                  d="m6 6 12 12M18 6 6 18"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                />
+              </svg>
+            </button>
+          </header>
+          {open ? (
             <>
+              <p>¿Cuánto tiempo la necesitas?</p>
               <div className="times" role="group" aria-label="Tiempo">
-                {times.map(([label], i) => (
+                {times.map(([label, price], i) => (
                   <button
                     key={label}
                     type="button"
@@ -183,16 +225,38 @@ export function Lot() {
                     onClick={() => choose(i)}
                   >
                     {label}
+                    <strong>Bs {price}</strong>
                   </button>
                 ))}
               </div>
+              <ol>
+                <li>Eliges el tiempo y envías la reserva.</li>
+                <li>El dueño confirma y recibes la dirección exacta.</li>
+                <li>Pagas con su QR y marcas tu entrada y salida.</li>
+              </ol>
               <a className="cta" href="/registro">
                 Crear cuenta y reservar · Bs {times[time]![1]}
               </a>
             </>
+          ) : (
+            <>
+              <p>
+                Hay un auto en esta plaza, así que no se puede reservar ahora.
+              </p>
+              {near !== undefined && (
+                <button
+                  type="button"
+                  className="cta"
+                  onClick={() => select(near)}
+                >
+                  Ver la {name(near)}, que está libre
+                </button>
+              )}
+            </>
           )}
+          <p className="note">Ejemplo con plazas y precios simulados.</p>
         </div>
-      </div>
+      </dialog>
     </section>
   );
 }
